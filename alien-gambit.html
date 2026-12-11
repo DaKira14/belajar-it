@@ -100,6 +100,13 @@
   .stats div { background: #fafafa; border: 1px solid #eee; border-radius: 4px; padding: 8px 10px; }
   .stats b { display: block; font-size: 18px; }
   .status { margin-top: 10px; font-size: 14px; color: var(--muted); min-height: 1.4em; }
+  .moves span.mv.bad { color: #a93226; font-weight: bold; }
+  .moves span.mv.bad.cur { color: #fff; }
+  .ev { margin-top: 8px; font-size: 14px; color: var(--muted); }
+  .branches { display: grid; gap: 6px; }
+  button.br { text-align: left; display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; }
+  button.br small { color: var(--muted); font-size: 12px; }
+  button.br.on { border-color: #c0392b; background: #fbeeec; }
   .source { font-size: 13px; color: var(--muted); margin-top: 28px; }
   .source code { background: #eee; padding: 1px 4px; border-radius: 3px; }
   a { color: #c0392b; }
@@ -108,7 +115,7 @@
 <body>
 <main>
   <h1>Simulasi Alien Gambit</h1>
-  <p class="sub">Caro-Kann Defense, ECO B15. Putih mengorbankan kuda di f7 pada langkah ke-6.</p>
+  <p class="sub">Caro-Kann Defense, ECO B15. Putih mengorbankan kuda di f7 pada langkah ke-6. Pilih salah satu dari lima cabang lanjutan untuk melihat jalannya sampai skakmat.</p>
 
   <div class="layout">
     <div>
@@ -131,6 +138,10 @@
     <div>
       <div class="panel explain" id="explain"></div>
       <div class="panel">
+        <h2>Cabang lanjutan sampai skakmat</h2>
+        <div class="branches" id="branches"></div>
+      </div>
+      <div class="panel">
         <h2>Langkah</h2>
         <div class="moves" id="moves"></div>
       </div>
@@ -151,6 +162,9 @@
     baris <code>B15 Caro-Kann Defense: Alien Gambit</code> =
     <code>1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Ng5 h6 6. Nxf7</code>.
     Langkah 6...Kxf7 tidak termasuk di baris dataset; itu ditambahkan sebagai jawaban paling wajar dan ditandai miring.
+    Lima cabang lanjutan adalah contoh ilustrasi, bukan teori baku: tiap cabang memuat kesalahan yang ditandai (?!, ?, ??), lalu skakmat.
+    Evaluasi dan jalur skakmat dihitung dengan Stockfish 16 (kedalaman 20); angkanya bisa bergeser sedikit kalau dianalisis ulang.
+    Semua posisi akhir sudah dicek dengan chess.js sebagai skakmat yang sah.
     Nilai material memakai skala umum: pion 1, kuda 3, gajah 3, benteng 5, menteri 9.
     Gambar bidak: set cburnett karya Colin M.L. Burnett (CC BY-SA 3.0), diambil dari <a href="https://github.com/lichess-org/lila/tree/master/public/piece/cburnett">lichess-org/lila</a>.
     Aturan langkah legal memakai <a href="https://github.com/jhlywa/chess.js">chess.js</a> 1.4.0 (BSD-2-Clause).
@@ -3526,7 +3540,7 @@ class Chess {
 }
 
 
-const LINE = [
+const MAIN = [
   { san: 'e4',   t: 'Pion raja maju dua petak', d: 'Putih membuka dengan 1.e4, mengambil petak pusat dan membuka jalan untuk gajah dan menteri.' },
   { san: 'c6',   t: 'Caro-Kann', d: 'Hitam menyiapkan ...d5. Pion c6 nanti menopang d5 supaya bisa diganti dengan pion lagi kalau ditukar.' },
   { san: 'd4',   t: 'Pusat dua pion', d: 'Putih menaruh pion kedua di pusat. Sekarang e4 dan d4 berdiri berdampingan.' },
@@ -3537,8 +3551,8 @@ const LINE = [
   { san: 'Nf6',  t: 'Serang kuda e4', d: 'Hitam mengembangkan kuda sambil menyerang kuda e4. Putih harus memindahkan kuda atau menukarnya.' },
   { san: 'Ng5',  t: 'Kuda ke g5, mengincar f7', d: 'Daripada menukar di f6, kuda putih pindah ke g5. Sasarannya f7, petak yang di awal permainan cuma dijaga raja hitam.' },
   { san: 'h6',   t: 'Usir kuda', d: 'Hitam menyerang kuda g5 dengan pion h. Jawaban normal putih adalah mundur, misalnya ke f3.' },
-  { san: 'Nxf7', t: 'Alien Gambit', alien: true, d: 'Kuda tidak mundur, tapi masuk ke f7 dan mengambil pion. Dari f7 kuda menyerang menteri di d8 dan benteng di h8 sekaligus (garpu). Hitam praktis wajib mengambil kudanya.' },
-  { san: 'Kxf7', t: 'Raja makan kuda', extra: true, d: 'Raja hitam mengambil kuda. Hasilnya: hitam unggul material (kuda untuk satu pion, selisih 2 poin), tapi raja sudah bergerak sehingga hak rokade hilang dan posisinya terbuka. Itu kompensasi yang dicari putih.' },
+  { san: 'Nxf7', t: 'Alien Gambit', alien: true, d: 'Kuda tidak mundur, tapi masuk ke f7 dan mengambil pion. Dari f7 kuda menyerang menteri di d8 dan benteng di h8 sekaligus (garpu). Hitam praktis wajib mengambil kudanya. Kalau tidak, misalnya 6...Qd5, putih mengambil benteng h8 (Stockfish: +5,75).' },
+  { san: 'Kxf7', t: 'Raja makan kuda', extra: true, ev: '-1.7', d: 'Raja hitam mengambil kuda. Hasilnya: hitam unggul material (kuda untuk satu pion, selisih 2 poin), tapi raja sudah bergerak sehingga hak rokade hilang dan posisinya terbuka. Itu kompensasi yang dicari putih.' },
 ];
 
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -3546,11 +3560,108 @@ const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const PIECE_IMG = {"wk": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuNSI+PHBhdGggc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTIyLjUgMTEuNjNWNk0yMCA4aDUiLz48cGF0aCBmaWxsPSIjZmZmIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTIyLjUgMjVzNC41LTcuNSAzLTEwLjVjMCAwLTEtMi41LTMtMi41cy0zIDIuNS0zIDIuNWMtMS41IDMgMyAxMC41IDMgMTAuNSIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMHoiLz48cGF0aCBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiLz48L2c+PC9zdmc+", "wq": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBkPSJNOCAxMmEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDBtMTYuNS00LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwTTQxIDEyYTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgME0xNiA4LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwTTMzIDlhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwIi8+PHBhdGggc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi0xMi03IDExVjExbC01LjUgMTMuNS0zLTE1LTMgMTUtNS41LTE0VjI1TDcgMTR6Ii8+PHBhdGggc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIGQ9Ik05IDI2YzAgMiAxLjUgMiAyLjUgNCAxIDEuNSAxIDEgLjUgMy41LTEuNSAxLTEuNSAyLjUtMS41IDIuNS0xLjUgMS41LjUgMi41LjUgMi41IDYuNSAxIDE2LjUgMSAyMyAwIDAgMCAxLjUtMSAwLTIuNSAwIDAgLjUtMS41LTEtMi41LS41LTIuNS0uNS0yIC41LTMuNSAxLTIgMi41LTIgMi41LTQtOC41LTEuNS0xOC41LTEuNS0yNyAweiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik0xMS41IDMwYzMuNS0xIDE4LjUtMSAyMiAwTTEyIDMzLjVjNi0xIDE1LTEgMjEgMCIvPjwvZz48L3N2Zz4=", "wr": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTkgMzloMjd2LTNIOXptMy0zdi00aDIxdjR6bS0xLTIyVjloNHYyaDVWOWg1djJoNVY5aDR2NSIvPjxwYXRoIGQ9Im0zNCAxNC0zIDNIMTRsLTMtMyIvPjxwYXRoIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMzEgMTd2MTIuNUgxNFYxNyIvPjxwYXRoIGQ9Im0zMSAyOS41IDEuNSAyLjVoLTIwbDEuNS0yLjUiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMTEgMTRoMjMiLz48L2c+PC9zdmc+", "wb": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48ZyBmaWxsPSIjZmZmIiBzdHJva2UtbGluZWNhcD0iYnV0dCI+PHBhdGggZD0iTTkgMzZjMy4zOS0uOTcgMTAuMTEuNDMgMTMuNS0yIDMuMzkgMi40MyAxMC4xMSAxLjAzIDEzLjUgMiAwIDAgMS42NS41NCAzIDItLjY4Ljk3LTEuNjUuOTktMyAuNS0zLjM5LS45Ny0xMC4xMS40Ni0xMy41LTEtMy4zOSAxLjQ2LTEwLjExLjAzLTEzLjUgMS0xLjM1LjQ5LTIuMzIuNDctMy0uNSAxLjM1LTEuOTQgMy0yIDMtMnoiLz48cGF0aCBkPSJNMTUgMzJjMi41IDIuNSAxMi41IDIuNSAxNSAwIC41LTEuNSAwLTIgMC0yIDAtMi41LTIuNS00LTIuNS00IDUuNS0xLjUgNi0xMS41LTUtMTUuNS0xMSA0LTEwLjUgMTQtNSAxNS41IDAgMC0yLjUgMS41LTIuNSA0IDAgMC0uNS41IDAgMnoiLz48cGF0aCBkPSJNMjUgOGEyLjUgMi41IDAgMSAxLTUgMCAyLjUgMi41IDAgMSAxIDUgMHoiLz48L2c+PHBhdGggc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTE3LjUgMjZoMTBNMTUgMzBoMTVtLTcuNS0xNC41djVNMjAgMThoNSIvPjwvZz48L3N2Zz4=", "wn": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjIgMTBjMTAuNSAxIDE2LjUgOCAxNiAyOUgxNWMwLTkgMTAtNi41IDgtMjEiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjQgMThjLjM4IDIuOTEtNS41NSA3LjM3LTggOS0zIDItMi44MiA0LjM0LTUgNC0xLjA0Mi0uOTQgMS40MS0zLjA0IDAtMy0xIDAgLjE5IDEuMjMtMSAyLTEgMC00LjAwMyAxLTQtNCAwLTIgNi0xMiA2LTEyczEuODktMS45IDItMy41Yy0uNzMtLjk5NC0uNS0yLS41LTMgMS0xIDMgMi41IDMgMi41aDJzLjc4LTEuOTkyIDIuNS0zYzEgMCAxIDMgMSAzIi8+PHBhdGggZmlsbD0iIzAwMCIgZD0iTTkuNSAyNS41YS41LjUgMCAxIDEtMSAwIC41LjUgMCAxIDEgMSAwbTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjUiLz48L2c+PC9zdmc+", "wp": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxwYXRoIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuNSIgZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiLz48L3N2Zz4=", "bk": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuNSI+PHBhdGggc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTIyLjUgMTEuNlY2Ii8+PHBhdGggZmlsbD0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0yMi41IDI1czQuNS03LjUgMy0xMC41YzAgMC0xLTIuNS0zLTIuNXMtMyAyLjUtMyAyLjVjLTEuNSAzIDMgMTAuNSAzIDEwLjUiLz48cGF0aCBmaWxsPSIjMDAwIiBkPSJNMTEuNSAzN2EyMi4zIDIyLjMgMCAwIDAgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMHoiLz48cGF0aCBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMjAgOGg1Ii8+PHBhdGggc3Ryb2tlPSIjZWNlY2VjIiBkPSJNMzIgMjkuNXM4LjUtNCA2LTkuN0MzNC4xIDE0IDI1IDE4IDIyLjUgMjQuNnYyLjEtMi4xQzIwIDE4IDkuOSAxNCA3IDE5LjljLTIuNSA1LjYgNC44IDkgNC44IDkiLz48cGF0aCBzdHJva2U9IiNlY2VjZWMiIGQ9Ik0xMS41IDMwYzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMCIvPjwvZz48L3N2Zz4=", "bq": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48ZyBzdHJva2U9Im5vbmUiPjxjaXJjbGUgY3g9IjYiIGN5PSIxMiIgcj0iMi43NSIvPjxjaXJjbGUgY3g9IjE0IiBjeT0iOSIgcj0iMi43NSIvPjxjaXJjbGUgY3g9IjIyLjUiIGN5PSI4IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMzEiIGN5PSI5IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMzkiIGN5PSIxMiIgcj0iMi43NSIvPjwvZz48cGF0aCBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTkgMjZjOC41LTEuNSAyMS0xLjUgMjcgMGwyLjUtMTIuNUwzMSAyNWwtLjMtMTQuMS01LjIgMTMuNi0zLTE0LjUtMyAxNC41LTUuMi0xMy42TDE0IDI1IDYuNSAxMy41eiIvPjxwYXRoIHN0cm9rZS1saW5lY2FwPSJidXR0IiBkPSJNOSAyNmMwIDIgMS41IDIgMi41IDQgMSAxLjUgMSAxIC41IDMuNS0xLjUgMS0xLjUgMi41LTEuNSAyLjUtMS41IDEuNS41IDIuNS41IDIuNSA2LjUgMSAxNi41IDEgMjMgMCAwIDAgMS41LTEgMC0yLjUgMCAwIC41LTEuNS0xLTIuNS0uNS0yLjUtLjUtMiAuNS0zLjUgMS0yIDIuNS0yIDIuNS00LTguNS0xLjUtMTguNS0xLjUtMjcgMHoiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTExIDM4LjVhMzUgMzUgMSAwIDAgMjMgMCIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2VjZWNlYyIgZD0iTTExIDI5YTM1IDM1IDEgMCAxIDIzIDBtLTIxLjUgMi41aDIwbS0yMSAzYTM1IDM1IDEgMCAwIDIyIDBtLTIzIDNhMzUgMzUgMSAwIDAgMjQgMCIvPjwvZz48L3N2Zz4=", "br": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTkgMzloMjd2LTNIOXptMy41LTcgMS41LTIuNWgxN2wxLjUgMi41em0tLjUgNHYtNGgyMXY0eiIvPjxwYXRoIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMTQgMjkuNXYtMTNoMTd2MTN6Ii8+PHBhdGggc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIGQ9Ik0xNCAxNi41IDExIDE0aDIzbC0zIDIuNXpNMTEgMTRWOWg0djJoNVY5aDV2Mmg1VjloNHY1eiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2VjZWNlYyIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMTIgMzUuNWgyMW0tMjAtNGgxOW0tMTgtMmgxN20tMTctMTNoMTdNMTEgMTRoMjMiLz48L2c+PC9zdmc+", "bb": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48ZyBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCI+PHBhdGggZD0iTTkgMzZjMy40LTEgMTAuMS40IDEzLjUtMiAzLjQgMi40IDEwLjEgMSAxMy41IDIgMCAwIDEuNi41IDMgMi0uNyAxLTEuNiAxLTMgLjUtMy40LTEtMTAuMS41LTEzLjUtMS0zLjQgMS41LTEwLjEgMC0xMy41IDEtMS40LjUtMi4zLjUtMy0uNSAxLjQtMiAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0xNy41IDI2aDEwTTE1IDMwaDE1bS03LjUtMTQuNXY1TTIwIDE4aDUiLz48L2c+PC9zdmc+", "bn": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBmaWxsPSIjMDAwIiBkPSJNMjIgMTBjMTAuNSAxIDE2LjUgOCAxNiAyOUgxNWMwLTkgMTAtNi41IDgtMjEiLz48cGF0aCBmaWxsPSIjMDAwIiBkPSJNMjQgMThjLjM4IDIuOTEtNS41NSA3LjM3LTggOS0zIDItMi44MiA0LjM0LTUgNC0xLjA0LS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQgMS00LTQgMC0yIDYtMTIgNi0xMnMxLjg5LTEuOSAyLTMuNWMtLjczLTEtLjUtMi0uNS0zIDEtMSAzIDIuNSAzIDIuNWgycy43OC0yIDIuNS0zYzEgMCAxIDMgMSAzIi8+PHBhdGggZmlsbD0iI2VjZWNlYyIgc3Ryb2tlPSIjZWNlY2VjIiBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDBtNS40My05Ljc1YS41IDEuNSAzMCAxIDEtLjg2LS41LjUgMS41IDMwIDEgMSAuODYuNSIvPjxwYXRoIGZpbGw9IiNlY2VjZWMiIHN0cm9rZT0ibm9uZSIgZD0ibTI0LjU1IDEwLjQtLjQ1IDEuNDUuNS4xNWMzLjE1IDEgNS42NSAyLjQ5IDcuOSA2Ljc1UzM1Ljc1IDI5LjA2IDM1LjI1IDM5bC0uMDUuNWgyLjI1bC4wNS0uNWMuNS0xMC4wNi0uODgtMTYuODUtMy4yNS0yMS4zNHMtNS43OS02LjY0LTkuMTktNy4xNnoiLz48L2c+PC9zdmc+", "bp": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxwYXRoIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuNSIgZD0iTTIyLjUgOWE0IDQgMCAwIDAtMy4yMiA2LjM4IDYuNDggNi40OCAwIDAgMC0uODcgMTAuNjVjLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3YTYuNDYgNi40NiAwIDAgMC0uODctMTAuNjVBNC4wMSA0LjAxIDAgMCAwIDIyLjUgOXoiLz48L3N2Zz4="};
 const NAME = { k: 'raja', q: 'menteri', r: 'benteng', b: 'gajah', n: 'kuda', p: 'pion' };
 
-const fens = [];
-{
+
+const COMMON_BC4 = [
+  { san: 'Bc4+', ev: '-1.85', t: 'Skak dari gajah', d: 'Putih langsung memberi skak lewat diagonal c4–f7.' },
+  { san: 'e6',   ev: '-1.77', t: 'Tutup dengan pion', d: 'Pion e6 menutup diagonal. Pion ini dijaga raja dan gajah c8.' },
+  { san: 'Qe2',  ev: '-1.87', t: 'Tekan pion e6', d: 'Menteri menyerang e6 lewat lajur e. Selama gajah c8 masih menjaga e6, hitam aman. Jawaban yang bagus misalnya 8...c5 (Stockfish: −1,86).' },
+];
+
+const BRANCHES = [
+  {
+    id: 'A', title: 'Raja keluar terlalu jauh', who: 'Hitam salah', len: 'mat di langkah 13',
+    moves: [
+      { san: 'Nf3',  ev: '-1.78', t: 'Kembangkan kuda', d: 'Kuda kedua keluar dan siap melompat ke e5. Hitam masih unggul material.' },
+      { san: 'c5',   ev: '-1.91', t: 'Serang pusat', d: 'Pion c menyerang d4. Stockfish juga memilih langkah ini di posisi tersebut.' },
+      { san: 'Bc4+', ev: '-1.97', t: 'Skak dari gajah', d: 'Gajah memberi skak lewat diagonal c4–f7. Hitam punya jawaban aman, misalnya 8...e6 (Stockfish: −1,89) atau 8...Nd5 (0,00).' },
+      { san: 'Kg6',  ev: '#5', mark: '??', t: 'Raja maju ke g6', d: 'Kesalahan fatal. Raja keluar ke depan pion-pionnya sendiri dan bisa dikejar dengan skak terus-menerus. Menurut Stockfish, putih sekarang punya skakmat paksa dalam 5 langkah.' },
+      { san: 'Ne5+', ev: '#4', t: 'Skak kuda', d: 'Kuda dari e5 menyerang g6. Raja hanya punya dua petak, h7 atau f5, dan keduanya tetap kalah.' },
+      { san: 'Kh7',  ev: '#4', t: 'Raja ke h7', d: 'Raja mundur ke pojok.' },
+      { san: 'Qd3+', ev: '#3', t: 'Skak menteri', d: 'Menteri memberi skak lewat diagonal d3–h7. Hitam cuma bisa menutup dengan ...Ne4, ...Bf5, atau ...g6.' },
+      { san: 'Ne4',  ev: '#3', t: 'Tutup dengan kuda', d: 'Kuda menutup di e4, tapi hanya menunda.' },
+      { san: 'Qxe4+',ev: '#2', t: 'Ambil kuda, tetap skak', d: 'Menteri mengambil kuda dan masih memberi skak di diagonal yang sama.' },
+      { san: 'Bf5',  ev: '#2', t: 'Tutup dengan gajah', d: 'Gajah menutup di f5.' },
+      { san: 'Qxf5+',ev: '#1', t: 'Ambil gajah, skak lagi', d: 'Tinggal satu cara menutup: ...g6.' },
+      { san: 'g6',   ev: '#1', t: 'Tutup dengan pion', d: 'Satu-satunya langkah legal.' },
+      { san: 'Qxg6#', t: 'Skakmat', d: 'Menteri di g6 dilindungi kuda e5, jadi raja tidak bisa mengambilnya. g8 diawasi gajah c4 dan menteri, g7 diawasi menteri, sedangkan h6 dan h8 terisi bidak hitam sendiri.' },
+    ],
+  },
+  {
+    id: 'B', title: 'Kuda b8 menutup gajah', who: 'Hitam salah', len: 'mat di langkah 11',
+    moves: [
+      ...COMMON_BC4,
+      { san: 'Nbd7', ev: '#3', mark: '??', t: 'Kuda b8 ke d7', d: 'Kuda menutup jalur gajah c8 ke e6. Sekarang e6 cuma dijaga raja, padahal menteri putih yang menyerangnya dilindungi gajah c4. Stockfish: putih mat dalam 3.' },
+      { san: 'Qxe6+',ev: '#2', t: 'Ambil e6 dengan skak', d: 'Raja tidak bisa mengambil menteri karena dilindungi gajah c4. Langkah legal hitam tinggal satu: ...Kg6.' },
+      { san: 'Kg6',  ev: '#2', t: 'Raja ke g6', d: 'Langkah paksa.' },
+      { san: 'Bd3+', ev: '#1', t: 'Skak dari gajah', d: 'Gajah pindah ke diagonal d3–g6. Lagi-lagi cuma ada satu langkah legal: ...Kh5.' },
+      { san: 'Kh5',  ev: '#1', t: 'Raja ke h5', d: 'Langkah paksa.' },
+      { san: 'Qh3#', t: 'Skakmat', d: 'Menteri memberi skak dari h3 dan dilindungi kuda g1 serta pion g2. g4 dan h4 diawasi menteri, g5 diawasi gajah c1, g6 diawasi gajah d3, dan h6 terisi pion hitam.' },
+    ],
+  },
+  {
+    id: 'C', title: 'Kuda f6 mundur', who: 'Hitam salah', len: 'mat di langkah 9',
+    moves: [
+      ...COMMON_BC4,
+      { san: 'Nfd7', ev: '#1', mark: '??', t: 'Kuda f6 ke d7', d: 'Sama seperti cabang B, kuda di d7 menutup gajah c8 sehingga e6 tidak terjaga. Stockfish: putih mat dalam 1.' },
+      { san: 'Qxe6#', t: 'Skakmat', d: 'Menteri di e6 dilindungi gajah c4. e7, e8, f6, dan g6 diawasi menteri. g8 juga masih di garis diagonal menteri (e6–f7–g8), jadi raja tidak bisa mundur ke sana. f8 dan g7 terisi bidak hitam sendiri.' },
+    ],
+  },
+  {
+    id: 'D', title: 'Menteri meninggalkan raja', who: 'Hitam salah', len: 'mat di langkah 12',
+    moves: [
+      { san: 'Nf3',  ev: '-1.93', t: 'Kembangkan kuda', d: 'Kuda kedua keluar dan siap melompat ke e5.' },
+      { san: 'Nd5',  ev: '-0.60', mark: '?!', t: 'Kuda ke tengah', d: 'Bukan kesalahan besar, tapi keunggulan hitam menyusut (Stockfish: dari −1,93 ke −0,60).' },
+      { san: 'Bd3',  ev: '-0.57', t: 'Gajah ke d3', d: 'Gajah mengarah ke diagonal g6–h7, daerah raja hitam.' },
+      { san: 'Qa5+', ev: '+1.00', mark: '?', t: 'Skak menteri', d: 'Skaknya mudah ditutup dan menteri jadi jauh dari raja. Evaluasi berbalik menguntungkan putih (+1,00).' },
+      { san: 'Bd2',  ev: '+0.94', t: 'Tutup skak', d: 'Gajah menutup skak sambil berkembang.' },
+      { san: 'Qb6',  ev: '+3.94', mark: '??', t: 'Menteri ke b6', d: 'Menteri pergi makin jauh untuk menyerang d4 dan b2, dan raja hitam ditinggal tanpa penjaga. Stockfish: +3,94 untuk putih.' },
+      { san: 'Ne5+', ev: '+3.85', t: 'Skak kuda', d: 'Kuda melompat ke e5 dan memberi skak ke raja di f7.' },
+      { san: 'Kg8',  ev: '+3.92', t: 'Raja ke g8', d: 'Raja mundur.' },
+      { san: 'Qh5',  ev: '+3.90', t: 'Ancam Qf7#', d: 'Menteri mengancam masuk ke f7, petak yang dilindungi kuda e5. Hitam harus menutup, misalnya 11...Be6 (Stockfish: +3,67).' },
+      { san: 'Nf6',  ev: '#1', mark: '??', t: 'Kuda menyerang menteri', d: 'Kuda menyerang menteri, tapi tidak menutup f7. Stockfish: putih mat dalam 1.' },
+      { san: 'Qf7#', t: 'Skakmat', d: 'Menteri di f7 dilindungi kuda e5. h7 diawasi gajah d3, sedangkan f8, g7, dan h8 terisi bidak hitam sendiri.' },
+    ],
+  },
+  {
+    id: 'E', title: 'Putih lupa menjaga raja', who: 'Putih salah', len: 'mat di langkah 12',
+    moves: [
+      { san: 'Bf4',  ev: '-2.57', t: 'Gajah ke f4', d: 'Putih mengembangkan gajah. Stockfish lebih menyukai 7.Nf3 atau 7.Bc4+ (sekitar −1,7).' },
+      { san: 'Bf5',  ev: '-2.49', t: 'Gajah ke f5', d: 'Hitam juga mengembangkan gajah.' },
+      { san: 'Bd3',  ev: '-2.72', t: 'Tawarkan tukar gajah', d: 'Gajah putih menghadang gajah hitam.' },
+      { san: 'Bxd3', ev: '-2.65', t: 'Tukar gajah', d: 'Hitam menerima tukar.' },
+      { san: 'Qxd3', ev: '-2.78', t: 'Ambil kembali', d: 'Menteri putih mengambil kembali di d3.' },
+      { san: 'Qa5+', ev: '-2.54', t: 'Skak menteri', d: 'Menteri hitam memberi skak dari a5.' },
+      { san: 'Bd2',  ev: '-2.78', t: 'Tutup skak', d: 'Gajah menutup skak.' },
+      { san: 'Qd5',  ev: '-2.87', t: 'Menteri ke tengah', d: 'Menteri pindah ke d5 dan mengincar pion a2 serta g2.' },
+      { san: 'O-O-O',ev: '-3.03', t: 'Rokade panjang', d: 'Raja putih pindah ke c1. Belum langsung kalah, tapi pion a2 tidak terjaga.' },
+      { san: 'Qxa2', ev: '-3.26', t: 'Ambil a2', d: 'Menteri mengambil pion a2 dan mengancam ...Qa1#. Putih harus bertahan, misalnya 12.c4 atau 12.Bc3 (Stockfish: sekitar −3,1).' },
+      { san: 'Nf3',  ev: '#-1', mark: '??', t: 'Kembangkan kuda', d: 'Kelihatannya wajar, tapi ancaman di a1 diabaikan. Stockfish: hitam mat dalam 1.' },
+      { san: 'Qa1#', t: 'Skakmat', d: 'Menteri memberi skak dari a1. b1 diawasi menteri, sedangkan b2, c2, d1, dan d2 terisi bidak putih sendiri. Tidak ada bidak putih yang bisa mengambil menteri atau menutup b1.' },
+    ],
+  },
+];
+
+let branch = BRANCHES[0]; // default: langsung sampai skakmat
+let LINE = MAIN.slice();
+let fens = [];
+function buildLine() {
+  LINE = branch ? MAIN.concat(branch.moves.map(m => ({ ...m }))) : MAIN.slice();
   const g = new Chess();
-  fens.push(g.fen());
+  fens = [g.fen()];
   LINE.forEach(m => { const r = g.move(m.san); m.from = r.from; m.to = r.to; fens.push(g.fen()); });
+}
+buildLine();
+
+function fmtEval(e) {
+  if (!e) return '';
+  if (e[0] === '#') {
+    const n = parseInt(e.slice(1), 10);
+    return n > 0 ? `Putih mat dalam ${n} langkah` : `Hitam mat dalam ${-n} langkah`;
+  }
+  const v = parseFloat(e);
+  const num = (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2).replace('.', ',');
+  const who = Math.abs(v) < 0.5 ? 'kira-kira seimbang' : (v > 0 ? 'putih lebih baik' : 'hitam lebih baik');
+  return `${num} (${who})`;
 }
 
 let ply = 0, flipped = false, timer = null;
@@ -3616,6 +3727,7 @@ function render() {
 
   renderMoves();
   renderExplain(game);
+  renderBranches();
 
   const atEnd = ply === LINE.length;
   $('first').disabled = $('prev').disabled = !!free || ply === 0;
@@ -3632,8 +3744,8 @@ function renderMoves() {
     [i, i + 1].forEach(j => {
       const s = document.createElement('span');
       if (LINE[j]) {
-        s.className = 'mv' + (LINE[j].extra ? ' extra' : '') + (!free && ply === j + 1 ? ' cur' : '');
-        s.textContent = LINE[j].san;
+        s.className = 'mv' + (LINE[j].extra ? ' extra' : '') + (LINE[j].mark ? ' bad' : '') + (!free && ply === j + 1 ? ' cur' : '');
+        s.textContent = LINE[j].san + (LINE[j].mark || '');
         s.onclick = () => { stopPlay(); exitFree(); ply = j + 1; render(); };
       }
       box.appendChild(s);
@@ -3668,8 +3780,28 @@ function renderExplain(game) {
   }
   const m = LINE[ply - 1];
   const num = Math.ceil(ply / 2) + (ply % 2 ? '.' : '...');
-  const tag = m.alien ? '<span class="tag">pengorbanan</span>' : (m.extra ? '<span class="tag">lanjutan wajar</span>' : '');
-  box.innerHTML = `<div class="head">${num} ${m.san} &middot; ${m.t}${tag}</div><div>${m.d}</div>`;
+  const MARKS = { '??': 'blunder', '?': 'kesalahan', '?!': 'kurang akurat' };
+  let tag = m.alien ? '<span class="tag">pengorbanan</span>' : (m.extra ? '<span class="tag">lanjutan wajar</span>' : '');
+  if (m.mark) tag = `<span class="tag">${m.mark} ${MARKS[m.mark]}</span>`;
+  if (m.san.endsWith('#')) tag = '<span class="tag">skakmat</span>';
+  let html = `<div class="head">${num} ${m.san}${m.mark || ''} &middot; ${m.t}${tag}</div><div>${m.d}</div>`;
+  if (m.ev) html += `<div class="ev">Evaluasi Stockfish: ${fmtEval(m.ev)}</div>`;
+  if (!branch && ply === MAIN.length) html += '<div class="ev">Pilih salah satu cabang di bawah untuk melihat lanjutannya sampai skakmat.</div>';
+  box.innerHTML = html;
+}
+
+function renderBranches() {
+  const box = $('branches');
+  box.innerHTML = '';
+  const mk = (b) => {
+    const el = document.createElement('button');
+    el.className = 'br' + (branch === b ? ' on' : '');
+    el.innerHTML = b ? `<b>${b.id}. ${b.title}</b><small>${b.who} · ${b.len}</small>` : '<b>Tanpa cabang</b><small>berhenti di 6...Kxf7</small>';
+    el.onclick = () => { stopPlay(); exitFree(); branch = b; buildLine(); ply = MAIN.length; render(); };
+    box.appendChild(el);
+  };
+  BRANCHES.forEach(mk);
+  mk(null);
 }
 
 function go(n) { ply = Math.max(0, Math.min(LINE.length, n)); render(); }
