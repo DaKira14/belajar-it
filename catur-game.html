@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Main Catur + Penilaian Langkah</title>
+<style>
+  :root {
+    --light: #ecdab9; --dark: #ae8a68;
+    --last: rgba(205, 210, 106, .75); --sel: rgba(20, 85, 30, .5);
+    --ink: #2b2b2b; --muted: #6b6b6b; --line: #ddd; --acc: #c0392b;
+    --c-brilian: #1b9aaa; --c-terbaik: #3d8b40; --c-bagus: #7a9a3a;
+    --c-kurang: #d4a017; --c-salah: #e07b22; --c-blunder: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; color: var(--ink); background: #f7f7f7; margin: 0; padding: 20px 14px 48px; line-height: 1.5; }
+  main { max-width: 1000px; margin: 0 auto; }
+  h1 { margin: 0 0 2px; font-size: 25px; color: var(--acc); }
+  .sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 14px; font-size: 14px; }
+  .bar label { display: flex; gap: 6px; align-items: center; }
+  select, button { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid #bbb; border-radius: 4px; background: #fff; color: var(--ink); }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { background: #f0f0f0; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+  button.primary:hover:not(:disabled) { background: #a93226; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 520px) 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+  .board-row { display: flex; gap: 8px; }
+  .evalbar { width: 18px; border: 2px solid #5a4632; background: #333; position: relative; flex: none; }
+  .evalbar .w { position: absolute; left: 0; right: 0; bottom: 0; background: #f4f4f4; transition: height .35s; }
+  .evalbar .num { position: absolute; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: bold; writing-mode: vertical-rl; }
+  .board-wrap { flex: 1; position: relative; min-width: 0; }
+  .board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); aspect-ratio: 1; width: 100%; border: 2px solid #5a4632; user-select: none; }
+  .sq { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; cursor: pointer; }
+  .sq.l { background: var(--light); } .sq.d { background: var(--dark); }
+  .sq.last::before, .sq.sel::before { content: ""; position: absolute; inset: 0; background: var(--last); }
+  .sq.sel::before { background: var(--sel); }
+  .sq.target::after { content: ""; position: absolute; width: 26%; height: 26%; border-radius: 50%; background: rgba(0,0,0,.22); }
+  .sq.target.cap::after { width: 86%; height: 86%; background: none; border: 5px solid rgba(0,0,0,.22); }
+  .sq.check { background: radial-gradient(circle, #e74c3c 0, rgba(231,76,60,.4) 45%, transparent 75%), var(--light); }
+  .sq.d.check { background: radial-gradient(circle, #e74c3c 0, rgba(231,76,60,.4) 45%, transparent 75%), var(--dark); }
+  .pc { position: relative; z-index: 1; width: 90%; height: 90%; pointer-events: none; }
+  .coord { position: absolute; font-size: 11px; font-weight: bold; z-index: 1; }
+  .coord.f { right: 3px; bottom: 1px; } .coord.r { left: 3px; top: 2px; }
+  .sq.l .coord { color: var(--dark); } .sq.d .coord { color: var(--light); }
+  .badge { position: absolute; z-index: 3; top: -4%; right: -4%; width: 42%; height: 42%; border-radius: 50%; color: #fff; font-weight: bold; font-size: clamp(10px, 2.2vw, 15px); display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  .sq { overflow: visible; }
+
+  .promo { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 5; }
+  .promo.on { display: flex; }
+  .promo div { background: #fff; padding: 12px; border-radius: 6px; display: flex; gap: 6px; }
+  .promo img { width: 64px; height: 64px; cursor: pointer; border-radius: 4px; }
+  .promo img:hover { background: #eee; }
+  .controls { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .status { font-size: 14px; color: var(--muted); margin-left: auto; }
+
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; }
+  .panel + .panel { margin-top: 14px; }
+  .panel h2 { font-size: 15px; margin: 0 0 10px; }
+  .verdict { display: flex; gap: 12px; align-items: flex-start; min-height: 86px; }
+  .verdict .icon { flex: none; width: 46px; height: 46px; border-radius: 50%; color: #fff; font-weight: bold; font-size: 18px; display: flex; align-items: center; justify-content: center; background: #bbb; }
+  .verdict .t { font-weight: bold; font-size: 17px; }
+  .verdict .d { font-size: 14px; color: #444; margin-top: 2px; }
+  .moves { display: grid; grid-template-columns: 30px 1fr 1fr; gap: 2px 6px; font-family: Consolas, monospace; font-size: 14px; max-height: 260px; overflow-y: auto; }
+  .moves .n { color: var(--muted); }
+  .moves .mv { padding: 1px 6px; border-radius: 3px; cursor: pointer; }
+  .moves .mv:hover { background: #f1f1f1; }
+  .moves .mv.cur { background: #f3e5e3; font-weight: bold; }
+  .moves .sym { font-weight: bold; margin-left: 3px; }
+  .tally { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tally td, .tally th { padding: 4px 6px; border-bottom: 1px solid #eee; text-align: left; }
+  .tally td:not(:first-child), .tally th:not(:first-child) { text-align: center; width: 64px; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  details { font-size: 13.5px; color: #444; }
+  details summary { cursor: pointer; font-weight: bold; font-size: 14px; color: var(--ink); }
+  details li { margin-bottom: 4px; }
+  .foot { margin-top: 18px; font-size: 12.5px; color: var(--muted); }
+  .thinking { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); margin-right: 6px; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Main Catur + Penilaian Langkah</h1>
+  <p class="sub">Setiap langkah, punyamu maupun lawan, dinilai oleh Stockfish 19: brilian, terbaik, bagus, kurang tepat, kesalahan, atau blunder.</p>
+
+  <div class="bar">
+    <label>Mode
+      <select id="mode">
+        <option value="cpu">Lawan komputer</option>
+        <option value="pvp">Dua pemain (satu perangkat)</option>
+      </select>
+    </label>
+    <label id="colorWrap">Kamu main
+      <select id="color"><option value="w">Putih</option><option value="b">Hitam</option></select>
+    </label>
+    <label id="levelWrap">Level komputer
+      <select id="level">
+        <option value="1">1 · sangat mudah</option><option value="2">2</option>
+        <option value="3" selected>3 · pemula</option><option value="4">4</option>
+        <option value="5">5 · menengah</option><option value="6">6</option>
+        <option value="7">7</option><option value="8">8 · terkuat</option>
+      </select>
+    </label>
+    <button class="primary" id="newGame">Permainan baru</button>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="board-row">
+        <div class="evalbar" title="Penilaian posisi (sisi Putih)"><div class="w" id="evalW" style="height:50%"></div><span class="num" id="evalNum">0.0</span></div>
+        <div class="board-wrap">
+          <div class="board" id="board"></div>
+          <div class="promo" id="promo"><div id="promoBox"></div></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="undo">Batalkan langkah</button>
+        <button id="flip">Balik papan</button>
+        <button id="hint">Petunjuk</button>
+        <span class="status" id="status">Memuat mesin…</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>Penilaian langkah terakhir</h2>
+        <div class="verdict" id="verdict">
+          <div class="icon">?</div>
+          <div><div class="t">Belum ada langkah</div><div class="d">Jalankan bidak dengan klik bidak lalu klik petak tujuan.</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Langkah</h2>
+        <div class="moves" id="moves"></div>
+      </div>
+      <div class="panel">
+        <h2>Rekap</h2>
+        <table class="tally" id="tally"></table>
+      </div>
+      <div class="panel">
+        <details>
+          <summary>Bagaimana langkah dinilai?</summary>
+          <p>Sebelum dan sesudah tiap langkah, Stockfish menilai posisi (kedalaman hingga 14, maks 1,2 detik). Nilai itu diubah menjadi <b>peluang menang</b> 0–100% dengan rumus yang dipakai Lichess:<br>
+          <code>peluang = 50 + 50 × (2 / (1 + e<sup>−0,00368208 × cp</sup>) − 1)</code><br>
+          lalu dihitung berapa poin peluang menang yang hilang karena langkah itu.</p>
+          <ul>
+            <li><b>Terbaik</b>: sama dengan langkah pilihan mesin.</li>
+            <li><b>Bagus</b>: bukan pilihan mesin, kehilangan &lt; 5 poin.</li>
+            <li><b>Kurang tepat (?!)</b>: hilang 5–10 poin.</li>
+            <li><b>Kesalahan (?)</b>: hilang 10–15 poin.</li>
+            <li><b>Blunder (??)</b>: hilang ≥ 15 poin. Ambang 5/10/15 ini setara ambang Lichess (0,1/0,2/0,3 pada skala −1..1).</li>
+            <li><b>Brilian (!!)</b>: langkah terbaik atau hampir terbaik (hilang ≤ 2 poin) yang <i>mengorbankan bahan</i> minimal 2 poin (bidak yang dijalankan bisa dimakan lawan, entah karena tidak dijaga atau karena penyerangnya lebih murah), dan posisimu sesudahnya tidak kalah (peluang ≥ 45%). Definisi brilian di aplikasi lain berbeda-beda dan tidak dipublikasikan lengkap; ini aturan halaman ini sendiri.</li>
+          </ul>
+          <p>Penilaian bergantung pada kedalaman analisis, jadi di posisi rumit hasilnya bisa beda sedikit dengan analisis yang lebih dalam.</p>
+        </details>
+      </div>
+    </div>
+  </div>
+  <p class="foot">Mesin: Stockfish 19 lite (stockfish.js, lisensi GPLv3). Aturan: chess.js (BSD-2). Gambar bidak: cburnett (CC BY-SA 3.0). Buka lewat server web (misalnya GitHub Pages); dibuka langsung dari file lokal, mesin tidak bisa jalan.</p>
+</main>
+
+<script type="module">
+import { Chess } from './lib/chess.js';
+import { PIECE_IMG } from './lib/pieces.js';
+
+const $ = id => document.getElementById(id);
+const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const CLS = {
+  brilian: { t: 'Brilian', s: '!!', c: 'var(--c-brilian)' },
+  terbaik: { t: 'Terbaik', s: '★', c: 'var(--c-terbaik)' },
+  bagus:   { t: 'Bagus', s: '✓', c: 'var(--c-bagus)' },
+  kurang:  { t: 'Kurang tepat', s: '?!', c: 'var(--c-kurang)' },
+  salah:   { t: 'Kesalahan', s: '?', c: 'var(--c-salah)' },
+  blunder: { t: 'Blunder', s: '??', c: 'var(--c-blunder)' },
+};
+const LEVELS = { 1: [0, 80, 1], 2: [2, 120, 2], 3: [4, 200, 4], 4: [7, 300, 6], 5: [10, 500, 8], 6: [14, 700, 11], 7: [17, 1000, 14], 8: [20, 1500, 18] };
+
+/* ---------- mesin ---------- */
+class Engine {
+  constructor(url) {
+    this.w = new Worker(url);
+    this.q = Promise.resolve();
+    this.onLine = null;
+    this.w.onmessage = e => { const l = typeof e.data === 'string' ? e.data : ''; this.onLine && this.onLine(l); };
+  }
+  cmd(c) { this.w.postMessage(c); }
+  wait(pred, cmds) {
+    return new Promise(res => {
+      this.onLine = l => { if (pred(l)) { this.onLine = null; res(); } };
+      cmds.forEach(c => this.cmd(c));
+    });
+  }
+  init() { return this.wait(l => l === 'readyok', ['uci', 'isready']); }
+  // satu job berjalan bergantian
+  job(fn) { const p = this.q.then(fn); this.q = p.catch(() => {}); return p; }
+  search(fen, goCmd, skill = 20) {
+    return this.job(() => new Promise(res => {
+      let last = { cp: 0, mate: null };
+      this.onLine = l => {
+        if (l.startsWith('info') && l.includes(' score ') && !l.includes('lowerbound') && !l.includes('upperbound')) {
+          const m = l.match(/score (cp|mate) (-?\d+)/);
+          if (m && (!/multipv (\d+)/.test(l) || / multipv 1 /.test(l))) {
+            last = m[1] === 'cp' ? { cp: +m[2], mate: null } : { cp: null, mate: +m[2] };
+          }
+        } else if (l.startsWith('bestmove')) {
+          this.onLine = null;
+          const bm = l.split(' ')[1];
+          res({ ...last, best: bm && bm !== '(none)' ? bm : null });
+        }
+      };
+      this.cmd('setoption name Skill Level value ' + skill);
+      this.cmd('position fen ' + fen);
+      this.cmd(goCmd);
+    }));
+  }
+}
+
+/* ---------- penilaian ---------- */
+// skor dari sisi yang giliran -> peluang menang Putih (0..100)
+function whiteWin(res, turn) {
+  let p;
+  if (res.mate !== null) p = res.mate > 0 ? 100 : 0;
+  else p = 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * res.cp)) - 1);
+  if (res.mate === 0) p = 0; // dimat: sisi giliran kalah
+  return turn === 'w' ? p : 100 - p;
+}
+function evalText(res, turn) {
+  const sign = turn === 'w' ? 1 : -1;
+  if (res.mate !== null) { const m = res.mate * sign; return (m > 0 ? '' : '-') + 'M' + Math.abs(res.mate); }
+  const v = res.cp * sign / 100; return (v > 0 ? '+' : '') + v.toFixed(1);
+}
+function sacrificeOffered(after, mv) {
+  // berapa poin bahan yang ditawarkan oleh bidak yang baru dijalankan
+  const piece = mv.promotion || mv.piece;
+  const pv = VAL[piece]; if (pv < 3) return 0;
+  const got = mv.captured ? VAL[mv.captured] : 0;
+  const caps = after.moves({ verbose: true }).filter(m => m.to === mv.to);
+  if (!caps.length) return 0;
+  const cheapest = Math.min(...caps.map(m => m.piece === 'k' ? 100 : VAL[m.piece]));
+  const defended = after.isAttacked(mv.to, mv.color);
+  let offered;
+  if (!defended) offered = pv - got;
+  else if (cheapest < pv) offered = pv - cheapest - got;
+  else offered = 0;
+  return offered;
+}
+function classify(loss, isBest, offered, winAfterMover, onlyMove) {
+  if (!onlyMove && loss <= 2 && offered >= 2 && winAfterMover >= 45) return 'brilian';
+  if (isBest) return 'terbaik';
+  if (loss < 5) return 'bagus';
+  if (loss < 10) return 'kurang';
+  if (loss < 15) return 'salah';
+  return 'blunder';
+}
+
+/* ---------- state ---------- */
+const START = (() => { const f = new URLSearchParams(location.search).get('fen'); if (f) { try { new Chess(f); return f; } catch {} } return undefined; })();
+let game = new Chess(START);
+let engine = null, ready = false;
+let gen = 0;
+let flipped = false, sel = null, pendingPromo = null;
+let evals = {};          // fen -> hasil analisis
+let records = [];        // per ply: { san, cls, text, from, to }
+let viewPly = null;      // null = posisi terkini
+const mode = () => $('mode').value;
+const human = () => $('color').value;
+
+const ANALYZE = 'go depth 14 movetime 1200';
+
+async function analyze(fen) {
+  if (evals[fen]) return evals[fen];
+  const r = await engine.search(fen, ANALYZE, 20);
+  evals[fen] = r; return r;
+}
+
+function squareName(f, r) { return 'abcdefgh'[f] + (r + 1); }
+
+function render() {
+  const b = $('board'); b.innerHTML = '';
+  const showing = viewPly === null ? game : boardAt(viewPly);
+  const hist = showing.history({ verbose: true });
+  const last = hist[hist.length - 1];
+  const rec = records[hist.length - 1];
+  const legal = sel && viewPly === null ? game.moves({ square: sel, verbose: true }) : [];
+  for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
+    const f = flipped ? 7 - col : col, r = flipped ? row : 7 - row;
+    const sq = squareName(f, r);
+    const d = document.createElement('div');
+    d.className = 'sq ' + ((f + r) % 2 ? 'l' : 'd');
+    if (last && (sq === last.from || sq === last.to)) d.classList.add('last');
+    if (sq === sel) d.classList.add('sel');
+    const t = legal.find(m => m.to === sq);
+    if (t) { d.classList.add('target'); if (t.captured) d.classList.add('cap'); }
+    const p = showing.get(sq);
+    if (p) {
+      if (p.type === 'k' && p.color === showing.turn() && showing.inCheck()) d.classList.add('check');
+      const img = document.createElement('img'); img.className = 'pc'; img.src = PIECE_IMG[p.color + p.type]; d.appendChild(img);
+    }
+    if (rec && last && sq === last.to && rec.cls) {
+      const bd = document.createElement('div'); bd.className = 'badge';
+      bd.style.background = CLS[rec.cls].c; bd.textContent = CLS[rec.cls].s; d.appendChild(bd);
+    }
+    if (col === 0) d.insertAdjacentHTML('beforeend', `<span class="coord r">${r + 1}</span>`);
+    if (row === 7) d.insertAdjacentHTML('beforeend', `<span class="coord f">${'abcdefgh'[f]}</span>`);
+    d.onclick = () => clickSq(sq);
+    b.appendChild(d);
+  }
+  renderMoves(); renderTally(); renderVerdict(); renderEval(showing);
+}
+
+function boardAt(ply) {
+  const g = new Chess(START); const h = game.history();
+  for (let i = 0; i <= ply; i++) g.move(h[i]);
+  return g;
+}
+
+function renderEval(g) {
+  const r = evals[g.fen()];
+  if (!r) return;
+  const w = whiteWin(r, g.turn());
+  $('evalW').style.height = w + '%';
+  const num = $('evalNum'); num.textContent = evalText(r, g.turn());
+  const top = w > 50;
+  num.style.color = top ? '#333' : '#eee';
+  num.style.top = top ? '' : '4px'; num.style.bottom = top ? '4px' : '';
+}
+
+function renderMoves() {
+  const el = $('moves'); el.innerHTML = '';
+  const off = records[0] && records[0].color === 'b' ? 1 : 0;
+  for (let i = -off; i < records.length; i += 2) {
+    el.insertAdjacentHTML('beforeend', `<span class="n">${(i + off) / 2 + 1}.</span>`);
+    for (const k of [i, i + 1]) {
+      const r = records[k];
+      if (k < 0) { el.insertAdjacentHTML('beforeend', '<span>…</span>'); continue; }
+      if (!r) { el.insertAdjacentHTML('beforeend', '<span></span>'); continue; }
+      const s = document.createElement('span'); s.className = 'mv';
+      const cur = viewPly === null ? k === records.length - 1 : k === viewPly;
+      if (cur) s.classList.add('cur');
+      s.textContent = r.san;
+      if (r.cls) { const y = document.createElement('span'); y.className = 'sym'; y.style.color = CLS[r.cls].c; y.textContent = CLS[r.cls].s; s.appendChild(y); }
+      else if (r.pending) s.insertAdjacentHTML('beforeend', ' <span class="thinking"></span>');
+      s.onclick = () => { viewPly = k === records.length - 1 ? null : k; sel = null; render(); };
+      el.appendChild(s);
+    }
+  }
+  el.scrollTop = el.scrollHeight;
+}
+
+function renderTally() {
+  const cnt = { w: {}, b: {} };
+  records.forEach(r => { if (r.cls) { const s = r.color; cnt[s][r.cls] = (cnt[s][r.cls] || 0) + 1; } });
+  let h = '<tr><th></th><th>Putih</th><th>Hitam</th></tr>';
+  for (const k in CLS) h += `<tr><td><span class="dot" style="background:${CLS[k].c}"></span>${CLS[k].t}</td><td>${cnt.w[k] || 0}</td><td>${cnt.b[k] || 0}</td></tr>`;
+  $('tally').innerHTML = h;
+}
+
+function renderVerdict() {
+  const i = viewPly === null ? records.length - 1 : viewPly;
+  const r = records[i]; const v = $('verdict');
+  if (!r) return;
+  if (r.pending) { v.innerHTML = `<div class="icon">…</div><div><div class="t">${r.san}</div><div class="d"><span class="thinking"></span>Mesin sedang menilai langkah ini…</div></div>`; return; }
+  const c = CLS[r.cls];
+  v.innerHTML = `<div class="icon" style="background:${c.c}">${c.s}</div><div><div class="t">${r.san} · ${c.t}</div><div class="d">${r.text}</div></div>`;
+}
+
+function setStatus(t, busy) { $('status').innerHTML = (busy ? '<span class="thinking"></span>' : '') + t; }
+
+function gameOverText(g) {
+  if (g.isCheckmate()) return 'Skakmat. ' + (g.turn() === 'w' ? 'Hitam' : 'Putih') + ' menang.';
+  if (g.isStalemate()) return 'Remis: stalemate (pat).';
+  if (g.isThreefoldRepetition()) return 'Remis: posisi terulang tiga kali.';
+  if (g.isInsufficientMaterial()) return 'Remis: bahan tidak cukup untuk skakmat.';
+  if (g.isDrawByFiftyMoves()) return 'Remis: aturan 50 langkah.';
+  if (g.isDraw()) return 'Remis.';
+  return null;
+}
+
+/* ---------- interaksi ---------- */
+function myTurn() {
+  if (gameOverText(game)) return false;
+  return mode() === 'pvp' || game.turn() === human();
+}
+
+function clickSq(sq) {
+  if (!ready || viewPly !== null) { if (viewPly !== null) { viewPly = null; render(); } return; }
+  if (!myTurn() || busyCpu) return;
+  const p = game.get(sq);
+  if (sel) {
+    const mv = game.moves({ square: sel, verbose: true }).filter(m => m.to === sq);
+    if (mv.length) {
+      if (mv.length > 1 || mv[0].promotion) return askPromo(sel, sq);
+      return play({ from: sel, to: sq });
+    }
+  }
+  sel = p && p.color === game.turn() ? sq : null;
+  render();
+}
+
+function askPromo(from, to) {
+  const c = game.turn(); const box = $('promoBox'); box.innerHTML = '';
+  for (const t of ['q', 'r', 'b', 'n']) {
+    const img = document.createElement('img'); img.src = PIECE_IMG[c + t];
+    img.onclick = () => { $('promo').classList.remove('on'); play({ from, to, promotion: t }); };
+    box.appendChild(img);
+  }
+  $('promo').classList.add('on');
+}
+
+let busyCpu = false;
+async function play(m) {
+  const myGen = gen;
+  const before = game.fen(), turn = game.turn();
+  const nLegal = game.moves().length;
+  let mv; try { mv = game.move(m); } catch { return; }
+  sel = null; viewPly = null;
+  const ply = records.length;
+  records.push({ san: mv.san, pending: true, color: mv.color });
+  render();
+  judge(ply, before, turn, mv, nLegal, myGen);
+  afterMove(myGen);
+}
+
+async function judge(ply, before, turn, mv, nLegal, myGen) {
+  const rb = await analyze(before);
+  const afterG = new Chess(mv.after);
+  let ra;
+  if (afterG.isCheckmate()) ra = { cp: null, mate: 0, best: null };
+  else if (afterG.isDraw()) ra = { cp: 0, mate: null, best: null };
+  else ra = await analyze(mv.after);
+  evals[mv.after] = ra;
+  if (myGen !== gen) return;
+  const sign = turn === 'w' ? 1 : -1;
+  const wb = whiteWin(rb, turn), wa = whiteWin(ra, afterG.turn());
+  const moverBefore = turn === 'w' ? wb : 100 - wb, moverAfter = turn === 'w' ? wa : 100 - wa;
+  const loss = Math.max(0, moverBefore - moverAfter);
+  const uci = mv.from + mv.to + (mv.promotion || '');
+  const isBest = rb.best === uci || afterG.isCheckmate();
+  const offered = sacrificeOffered(afterG, mv);
+  const cls = classify(loss, isBest, offered, moverAfter, nLegal === 1);
+  let bestSan = '';
+  if (rb.best && !isBest) { try { const g = new Chess(before); bestSan = g.move({ from: rb.best.slice(0, 2), to: rb.best.slice(2, 4), promotion: rb.best[4] }).san; } catch {} }
+  const who = turn === 'w' ? 'Putih' : 'Hitam';
+  let text = `Peluang menang ${who}: ${moverBefore.toFixed(0)}% → ${moverAfter.toFixed(0)}%`;
+  text += loss >= 0.5 ? ` (turun ${loss.toFixed(1)} poin).` : '.';
+  if (afterG.isCheckmate()) text = 'Skakmat. Tidak ada yang lebih baik dari ini.';
+  if (cls === 'brilian') text += ` Langkah ini mengorbankan sekitar ${offered} poin bahan, tapi tetap ${isBest ? 'langkah terbaik' : 'hampir sama dengan langkah terbaik'} menurut mesin.`;
+  if (bestSan && cls !== 'brilian') text += ` Langkah terbaik menurut mesin: <b>${bestSan}</b>.`;
+  if (cls === 'blunder' && !afterG.isCheckmate()) text += ' Coba cari apa yang luput: skak, makan, atau ancaman lawan.';
+  if (nLegal === 1) text += ' (Ini satu-satunya langkah legal.)';
+  text += ` <span style="color:#888">Nilai: ${evalText(rb, turn)} → ${afterG.isCheckmate() ? '#' : evalText(ra, afterG.turn())}</span>`;
+  records[ply] = { san: mv.san, cls, text, color: mv.color };
+  render();
+}
+
+async function afterMove(myGen) {
+  const over = gameOverText(game);
+  if (over) { setStatus(over); return; }
+  if (mode() === 'cpu' && game.turn() !== human()) {
+    busyCpu = true; setStatus('Komputer berpikir…', true);
+    const [skill, ms, depth] = LEVELS[$('level').value];
+    const fen = game.fen();
+    const r = await engine.search(fen, `go depth ${depth} movetime ${ms}`, skill);
+    busyCpu = false;
+    if (myGen !== gen || game.fen() !== fen || !r.best) return;
+    await play({ from: r.best.slice(0, 2), to: r.best.slice(2, 4), promotion: r.best[4] });
+    return;
+  }
+  setStatus((game.turn() === 'w' ? 'Giliran Putih' : 'Giliran Hitam') + (game.inCheck() ? ' · skak!' : ''));
+}
+
+function newGame() {
+  gen++; if (engine) engine.cmd('stop');
+  game = new Chess(START); records = []; sel = null; viewPly = null; busyCpu = false;
+  flipped = mode() === 'cpu' && human() === 'b';
+  $('verdict').innerHTML = '<div class="icon">?</div><div><div class="t">Belum ada langkah</div><div class="d">Klik bidak, lalu klik petak tujuan.</div></div>';
+  render();
+  if (ready) { analyze(game.fen()).then(() => render()); afterMove(gen); }
+}
+
+function undo() {
+  if (busyCpu || !records.length) return;
+  gen++; engine.cmd('stop');
+  const n = mode() === 'cpu' && records.length > 1 && game.turn() === human() ? 2 : 1;
+  for (let i = 0; i < n; i++) { game.undo(); records.pop(); }
+  // langkah yang penilaiannya terputus dinilai ulang
+  const h = game.history({ verbose: true });
+  records.forEach((r, i) => { if (r.pending) { const g = new Chess(h[i].before); judge(i, h[i].before, h[i].color, h[i], g.moves().length, gen); } });
+  sel = null; viewPly = null; render(); afterMove(gen);
+}
+
+async function hint() {
+  if (!ready || !myTurn()) return;
+  setStatus('Mencari petunjuk…', true);
+  const r = await analyze(game.fen());
+  if (!r.best) return;
+  sel = r.best.slice(0, 2); render();
+  setStatus('Petunjuk: coba jalankan bidak yang disorot.');
+}
+
+$('newGame').onclick = newGame;
+$('undo').onclick = undo;
+$('flip').onclick = () => { flipped = !flipped; render(); };
+$('hint').onclick = hint;
+$('mode').onchange = () => {
+  const cpu = mode() === 'cpu';
+  $('colorWrap').style.display = $('levelWrap').style.display = cpu ? '' : 'none';
+  newGame();
+};
+$('color').onchange = newGame;
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft' && records.length) { viewPly = Math.max(0, (viewPly === null ? records.length - 1 : viewPly) - 1); render(); }
+  if (e.key === 'ArrowRight' && viewPly !== null) { viewPly = viewPly + 1 >= records.length - 1 ? null : viewPly + 1; render(); }
+});
+
+render();
+try {
+  engine = new Engine('lib/stockfish-19-lite-single.js');
+  await engine.init();
+  ready = true; setStatus('Giliran Putih');
+  newGame();
+} catch (e) {
+  setStatus('Mesin gagal dimuat. Buka halaman ini lewat server web, bukan langsung dari file.');
+}
+</script>
+</body>
+</html>
