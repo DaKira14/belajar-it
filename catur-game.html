@@ -343,7 +343,7 @@ function renderVerdict() {
       else {
         const sw = pvMaterialSwing(r.after, r.ra.pv || [r.ra.best], r.color);
         if (sw.swing <= -1) why = `Menurut variasi mesin, dalam ${Math.ceil(sw.plies / 2)} langkah ke depan ${who(r.color)} kehilangan sekitar ${-sw.swing} poin bahan.`;
-        else why = `Bahan tidak langsung hilang, tapi posisi ${who(r.color)} jadi lebih buruk (nilai ${evalText(r.ra, opp)} untuk ${who(opp)}).`;
+        else why = `Bahan tidak langsung hilang, tapi posisi ${who(r.color)} jadi lebih buruk (nilai sekarang ${evalText(r.ra, opp)}; angka positif berarti Putih lebih baik, negatif berarti Hitam lebih baik).`;
       }
       const pv = pvToSan(r.after, r.ra.pv && r.ra.pv.length ? r.ra.pv : [r.ra.best], 8);
       rows.push(`<div class="row ref"><span class="k">Masalahnya: ${who(opp)} bisa membalas ${rep.san}.</span> ${sentence(describe(r.after, rep))}. ${why}<div class="pv">Lanjutan mesin: ${pv}</div></div>`);
