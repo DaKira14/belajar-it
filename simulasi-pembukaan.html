@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulasi Pembukaan Catur</title>
+<style id="boardCss"></style>
+<style>
+  :root { --ink: #2b2b2b; --muted: #6b6b6b; --line: #ddd; --acc: #c0392b; --ok: #3d8b40; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; color: var(--ink); background: #f7f7f7; margin: 0; padding: 16px 14px 48px; line-height: 1.5; }
+  main { max-width: 1180px; margin: 0 auto; }
+  nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; margin-bottom: 10px; }
+  nav a { color: var(--acc); text-decoration: none; }
+  nav a.on { color: var(--ink); font-weight: bold; }
+  h1 { margin: 0 0 2px; font-size: 25px; color: var(--acc); }
+  .sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 480px) 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 1060px) { .layout { grid-template-columns: 220px minmax(0, 1fr); } .side { grid-column: 1 / -1; } }
+  @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } .list { max-height: 260px; } }
+  .list { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px; max-height: 640px; overflow-y: auto; }
+  .list input { width: 100%; font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid #bbb; border-radius: 4px; margin-bottom: 8px; }
+  .list h3 { font-size: 12.5px; color: var(--muted); margin: 10px 4px 4px; font-weight: bold; }
+  .list button.op { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 4px; font: inherit; font-size: 14px; cursor: pointer; color: var(--ink); }
+  .list button.op:hover { background: #f3f3f3; }
+  .list button.op.on { background: #f3e5e3; font-weight: bold; }
+  .list .eco { color: var(--muted); font-size: 12px; margin-left: 4px; font-weight: normal; }
+  .controls { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  button.b { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid #bbb; border-radius: 4px; background: #fff; color: var(--ink); cursor: pointer; }
+  button.b:hover:not(:disabled) { background: #f0f0f0; }
+  button.b:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+  button.primary:hover:not(:disabled) { background: #a93226; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; }
+  .panel + .panel { margin-top: 14px; }
+  .panel h2 { font-size: 19px; margin: 0 0 2px; }
+  .panel h4 { font-size: 14px; margin: 12px 0 4px; }
+  .meta { font-size: 13px; color: var(--muted); }
+  .panel p { margin: 4px 0 0; font-size: 14px; }
+  .step .t { font-weight: bold; font-size: 16px; }
+  .step .d { font-size: 14px; color: #444; }
+  .eng { margin-top: 10px; font-size: 13.5px; border-left: 4px solid #ccc; background: #fafafa; padding: 6px 10px; border-radius: 0 4px 4px 0; }
+  .eng.ok { border-color: var(--ok); }
+  .eng.alt { border-color: #d4a017; }
+  .moves { font-family: Consolas, monospace; font-size: 14px; line-height: 1.9; }
+  .moves span.mv { padding: 1px 5px; border-radius: 3px; cursor: pointer; }
+  .moves span.mv:hover { background: #f1f1f1; }
+  .moves span.mv.cur { background: var(--acc); color: #fff; }
+  .moves .n { color: var(--muted); margin-left: 4px; }
+  .quiz { font-size: 14px; margin-top: 8px; min-height: 22px; }
+  .quiz.good { color: var(--ok); } .quiz.bad { color: var(--acc); }
+  .foot { margin-top: 18px; font-size: 12.5px; color: var(--muted); }
+  .thinking { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); margin-right: 6px; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  label.tg { font-size: 14px; display: flex; gap: 6px; align-items: center; }
+</style>
+</head>
+<body>
+<main>
+  <nav><a href="catur-game.html">Main catur</a><a class="on" href="simulasi-pembukaan.html">Simulasi pembukaan</a><a href="ebook-catur.html">Ebook</a></nav>
+  <h1>Simulasi Pembukaan</h1>
+  <p class="sub">29 pembukaan populer, dijalankan langkah demi langkah. Urutan langkah diambil dari dataset pembukaan resmi Lichess, dan tiap posisi dinilai Stockfish 19.</p>
+
+  <div class="layout">
+    <div class="list" id="list"><input id="q" placeholder="Cari pembukaan…" aria-label="Cari pembukaan"></div>
+
+    <div>
+      <div id="board"></div>
+      <div class="controls">
+        <button class="b" id="first" title="Awal">⏮</button>
+        <button class="b" id="prev" title="Mundur">◀</button>
+        <button class="b" id="next" title="Maju">▶</button>
+        <button class="b" id="last" title="Akhir">⏭</button>
+        <button class="b primary" id="auto">Putar otomatis</button>
+        <button class="b" id="flip">Balik papan</button>
+        <button class="b" id="soundBtn">Suara: nyala</button>
+      </div>
+      <div class="controls">
+        <label class="tg"><input type="checkbox" id="quiz"> Mode latihan: tebak langkah berikutnya</label>
+      </div>
+      <div class="quiz" id="quizMsg"></div>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <h2 id="title"></h2>
+        <div class="meta" id="meta"></div>
+        <h4>Ide utama</h4>
+        <p id="idea"></p>
+        <h4>Fakta</h4>
+        <p id="fact"></p>
+      </div>
+      <div class="panel step">
+        <div class="t" id="stepT"></div>
+        <div class="d" id="stepD"></div>
+        <div class="eng" id="eng"></div>
+      </div>
+      <div class="panel">
+        <div class="moves" id="moves"></div>
+        <div class="controls"><button class="b primary" id="playFrom">Lanjut main dari posisi ini</button></div>
+        <p class="meta" id="playNote" style="margin-top:6px"></p>
+      </div>
+    </div>
+  </div>
+  <p class="foot">Sumber urutan langkah: <a href="https://github.com/lichess-org/chess-openings">lichess-org/chess-openings</a> (CC0), semua baris diperiksa ulang dengan python-chess. Penilaian posisi: Stockfish 19 lite (GPLv3), kedalaman hingga 12. Aturan: chess.js (BSD-2). Gambar bidak: cburnett (CC BY-SA 3.0).</p>
+</main>
+
+<script type="module">
+import { Chess } from './lib/chess.js';
+import { OPENINGS } from './lib/openings.js';
+import { renderBoard, BOARD_CSS } from './lib/board.js';
+import { Engine, evalText } from './lib/engine.js';
+import { playForMove, play as playSound, soundOn, setSound } from './lib/sound.js';
+import { describe, sentence, pvToSan, uciToMove } from './lib/explain.js';
+
+document.getElementById('boardCss').textContent = BOARD_CSS;
+const $ = id => document.getElementById(id);
+const GROUPS = [
+  ['e4', 'Untuk Putih: 1.e4'],
+  ['d4', 'Untuk Putih: 1.d4 dan 1.c4'],
+  ['vs-e4', 'Untuk Hitam melawan 1.e4'],
+  ['vs-d4', 'Untuk Hitam melawan 1.d4'],
+];
+
+let op = null, ply = 0, flipped = false, timer = null, sel = null;
+let engine = null; const evals = {};
+
+/* ---------- daftar ---------- */
+function buildList(filter = '') {
+  const el = $('list'); el.querySelectorAll('h3, button.op').forEach(n => n.remove());
+  const f = filter.toLowerCase();
+  for (const [g, label] of GROUPS) {
+    const items = OPENINGS.filter(o => o.group === g && (!f || (o.title + ' ' + o.name + ' ' + o.eco).toLowerCase().includes(f)));
+    if (!items.length) continue;
+    const h = document.createElement('h3'); h.textContent = label; el.appendChild(h);
+    for (const o of items) {
+      const b = document.createElement('button'); b.className = 'op' + (op && op.id === o.id ? ' on' : '');
+      b.innerHTML = `${o.title}<span class="eco">${o.eco}</span>`;
+      b.onclick = () => select(o.id);
+      el.appendChild(b);
+    }
+  }
+}
+$('q').oninput = e => buildList(e.target.value);
+
+/* ---------- posisi ---------- */
+function gameAt(n) { const g = new Chess(); for (let i = 0; i < n; i++) g.move(op.moves[i]); return g; }
+
+function select(id) {
+  stopAuto();
+  op = OPENINGS.find(o => o.id === id) || OPENINGS[0];
+  history.replaceState(null, '', '#' + op.id);
+  ply = 0; sel = null;
+  flipped = op.side === 'b';
+  $('title').textContent = op.title;
+  $('meta').textContent = `ECO ${op.eco} · nama di dataset: ${op.name} · ${op.moves.length} langkah setengah · untuk ${op.side === 'w' ? 'Putih' : 'Hitam'}`;
+  $('idea').textContent = op.idea;
+  $('fact').textContent = op.fact;
+  buildList($('q').value);
+  $('quizMsg').textContent = ''; $('quizMsg').className = 'quiz';
+  show();
+}
+
+function go(n, sound = true) {
+  n = Math.max(0, Math.min(op.moves.length, n));
+  if (n === ply) return;
+  const forwardOne = n === ply + 1;
+  ply = n; sel = null;
+  if (sound && forwardOne) { const g = gameAt(n - 1); const mv = g.move(op.moves[n - 1]); playForMove(mv, g); }
+  else if (sound) playSound('move');
+  show();
+}
+
+function show() {
+  const g = gameAt(ply);
+  const prev = ply ? gameAt(ply - 1) : null;   // posisi sebelum langkah terakhir (tidak diubah)
+  const mv = prev ? new Chess(prev.fen()).move(op.moves[ply - 1]) : null;
+  const quiz = $('quiz').checked;
+  renderBoard($('board'), g, {
+    flipped,
+    last: mv ? { from: mv.from, to: mv.to } : null,
+    sel: quiz ? sel : null,
+    targets: quiz && sel ? g.moves({ square: sel, verbose: true }) : [],
+    onClick: quiz ? quizClick : null,
+  });
+  // daftar langkah
+  const m = $('moves'); m.innerHTML = '';
+  op.moves.forEach((s, i) => {
+    if (i % 2 === 0) m.insertAdjacentHTML('beforeend', `<span class="n">${i / 2 + 1}.</span>`);
+    const sp = document.createElement('span'); sp.className = 'mv' + (i === ply - 1 ? ' cur' : '');
+    sp.textContent = quiz && i >= ply ? '…' : s;
+    sp.onclick = () => { stopAuto(); go(i + 1); };
+    m.appendChild(sp); m.append(' ');
+  });
+  // kartu langkah
+  if (!mv) {
+    $('stepT').textContent = 'Posisi awal';
+    $('stepD').textContent = `Tekan ▶ untuk mulai. ${op.title} terdiri dari ${op.moves.length} langkah setengah.`;
+  } else {
+    const no = Math.ceil(ply / 2) + (mv.color === 'w' ? '.' : '...');
+    $('stepT').textContent = `${no}${mv.san}`;
+    let d = sentence(describe(prev.fen(), mv)) + '.';
+    if (ply === op.moves.length) d += ` Ini posisi "${op.name}" di dataset.`;
+    $('stepD').textContent = d;
+  }
+  $('prev').disabled = $('first').disabled = ply === 0;
+  $('next').disabled = $('last').disabled = ply === op.moves.length;
+  $('playNote').textContent = g.isGameOver() ? '' : `Membuka halaman game dari posisi ini; kamu main ${op.side === 'w' ? 'Putih' : 'Hitam'} melawan komputer.`;
+  engineInfo(g, prev, mv);
+}
+
+/* ---------- penilaian mesin ---------- */
+async function analyze(fen) {
+  if (evals[fen]) return evals[fen];
+  const r = await engine.search(fen, 'go depth 12 movetime 700', 20);
+  evals[fen] = r; return r;
+}
+
+async function engineInfo(g, prev, mv) {
+  const box = $('eng');
+  if (!engine) { box.className = 'eng'; box.textContent = 'Mesin belum siap.'; return; }
+  const fen = g.fen();
+  box.className = 'eng'; box.innerHTML = '<span class="thinking"></span>Mesin menilai posisi…';
+  const r = g.isGameOver() ? null : await analyze(fen);
+  const rp = prev ? await analyze(prev.fen()) : null;
+  if (gameAt(ply).fen() !== fen) return; // pengguna sudah pindah posisi
+  let html = '';
+  if (r) html += `Nilai posisi sekarang: <b>${evalText(r, g.turn())}</b> (positif = Putih lebih baik). `;
+  if (mv && rp && rp.best) {
+    const uci = mv.from + mv.to + (mv.promotion || '');
+    if (rp.best === uci) { box.className = 'eng ok'; html += `Langkah ${mv.san} juga pilihan pertama mesin.`; }
+    else {
+      const bm = uciToMove(prev.fen(), rp.best);
+      box.className = 'eng alt';
+      html += `Pilihan pertama mesin di sini ${bm ? '<b>' + bm.san + '</b>' : rp.best} (nilai ${evalText(rp, prev.turn())}), bukan ${mv.san}. Langkah teori tidak selalu sama dengan pilihan mesin; sering ini soal gaya atau kejutan.`;
+    }
+  }
+  if (r && r.pv && r.pv.length && ply === op.moves.length) html += `<br>Lanjutan yang disarankan mesin: <span style="font-family:Consolas,monospace">${pvToSan(fen, r.pv, 6)}</span>`;
+  box.innerHTML = html || 'Posisi awal.';
+}
+
+/* ---------- mode latihan ---------- */
+function quizClick(sq) {
+  if (ply >= op.moves.length) return;
+  const g = gameAt(ply);
+  if (sel) {
+    const cand = g.moves({ square: sel, verbose: true }).filter(m => m.to === sq);
+    if (cand.length) {
+      const target = new Chess(g.fen()).move(op.moves[ply]);
+      const ok = cand.some(m => m.from === target.from && m.to === target.to);
+      if (ok) {
+        $('quizMsg').textContent = `Benar: ${target.san}.`; $('quizMsg').className = 'quiz good';
+        go(ply + 1);
+        // langkah lawan dijalankan otomatis
+        if (ply < op.moves.length && (ply % 2 === 0 ? 'w' : 'b') !== op.side) setTimeout(() => go(ply + 1), 450);
+      } else {
+        playSound('illegal');
+        const p = g.get(target.from);
+        $('quizMsg').textContent = `Belum tepat. Petunjuk: langkah teorinya memakai ${({ p: 'pion', n: 'kuda', b: 'gajah', r: 'benteng', q: 'menteri', k: 'raja' })[p.type]}.`;
+        $('quizMsg').className = 'quiz bad';
+        sel = null; show();
+      }
+      return;
+    }
+  }
+  const p = g.get(sq);
+  sel = p && p.color === g.turn() ? sq : null;
+  show();
+}
+$('quiz').onchange = () => {
+  stopAuto(); sel = null;
+  if ($('quiz').checked) {
+    ply = 0;
+    $('quizMsg').textContent = `Mainkan langkah ${op.side === 'w' ? 'Putih' : 'Hitam'} sesuai ${op.title}. Langkah lawan dijalankan otomatis.`;
+    $('quizMsg').className = 'quiz';
+    if (op.side === 'b') setTimeout(() => go(1), 300);
+  } else $('quizMsg').textContent = '';
+  show();
+};
+
+/* ---------- kontrol ---------- */
+function stopAuto() { if (timer) { clearInterval(timer); timer = null; $('auto').textContent = 'Putar otomatis'; } }
+$('auto').onclick = () => {
+  if (timer) return stopAuto();
+  if ($('quiz').checked) { $('quiz').checked = false; $('quizMsg').textContent = ''; }
+  if (ply === op.moves.length) ply = 0;
+  $('auto').textContent = 'Jeda';
+  timer = setInterval(() => { if (ply >= op.moves.length) return stopAuto(); go(ply + 1); }, 1300);
+};
+$('first').onclick = () => { stopAuto(); go(0); };
+$('prev').onclick = () => { stopAuto(); go(ply - 1); };
+$('next').onclick = () => { stopAuto(); go(ply + 1); };
+$('last').onclick = () => { stopAuto(); go(op.moves.length); };
+$('flip').onclick = () => { flipped = !flipped; show(); };
+function syncSoundBtn() { $('soundBtn').textContent = 'Suara: ' + (soundOn() ? 'nyala' : 'mati'); }
+$('soundBtn').onclick = () => { setSound(!soundOn()); syncSoundBtn(); };
+syncSoundBtn();
+$('playFrom').onclick = () => {
+  const g = gameAt(ply);
+  location.href = `catur-game.html?mode=cpu&color=${op.side}&fen=${encodeURIComponent(g.fen())}`;
+};
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight') { stopAuto(); go(ply + 1); }
+  if (e.key === 'ArrowLeft') { stopAuto(); go(ply - 1); }
+});
+
+select(location.hash.slice(1) || 'italian-game-giuoco-pianissimo');
+try {
+  engine = new Engine('lib/stockfish-19-lite-single.js');
+  await engine.init();
+  show();
+} catch { $('eng').textContent = 'Mesin gagal dimuat. Buka halaman ini lewat server web.'; }
+</script>
+</body>
+</html>
