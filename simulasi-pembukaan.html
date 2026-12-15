@@ -48,7 +48,7 @@
   .eng { margin-top: 10px; font-size: 13.5px; border-left: 4px solid #ccc; background: #fafafa; padding: 6px 10px; border-radius: 0 4px 4px 0; }
   .eng.ok { border-color: var(--ok); }
   .eng.alt { border-color: #d4a017; }
-  .moves { font-family: Consolas, monospace; font-size: 13.5px; line-height: 1.9; max-height: 300px; overflow-y: auto; }
+  .moves { position: relative; font-family: Consolas, monospace; font-size: 13.5px; line-height: 1.9; max-height: 300px; overflow-y: auto; }
   .moves span.mv { padding: 1px 4px; border-radius: 3px; cursor: pointer; }
   .moves span.mv:hover { background: #f1f1f1; }
   .moves span.mv.lanjut { color: #2e6f9e; }
@@ -171,7 +171,11 @@ function buildList(filter = '') {
     for (const o of items) {
       const b = document.createElement('button'); b.className = 'op' + (op && op.id === o.id ? ' on' : '');
       b.innerHTML = `${o.title}<span class="eco">${o.eco}</span>`;
-      b.onclick = () => select(o.id);
+      b.onclick = () => {
+        select(o.id);
+        // di layar sempit daftar ada di atas papan: bawa pengguna ke papan setelah memilih
+        if (window.matchMedia('(max-width: 700px)').matches) $('board').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
       el.appendChild(b);
     }
   }
@@ -298,7 +302,12 @@ function renderMoves() {
     m.appendChild(sp); m.append(' ');
   });
   if (computing) m.insertAdjacentHTML('beforeend', ' <span class="thinking"></span>');
-  const cur = m.querySelector('.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+  // geser hanya kotak daftar langkah, bukan halaman (scrollIntoView ikut menggulir halaman di HP)
+  const cur = m.querySelector('.cur');
+  if (cur) {
+    const top = cur.offsetTop, h = m.clientHeight;
+    if (top < m.scrollTop || top > m.scrollTop + h - 30) m.scrollTop = Math.max(0, top - h / 2);
+  }
 }
 
 function show() {
