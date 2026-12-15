@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simulasi Pembukaan Catur</title>
+<title>Simulasi Pembukaan Catur sampai Skakmat</title>
 <style id="boardCss"></style>
 <style>
-  :root { --ink: #2b2b2b; --muted: #6b6b6b; --line: #ddd; --acc: #c0392b; --ok: #3d8b40; }
+  :root { --ink: #2b2b2b; --muted: #6b6b6b; --line: #ddd; --acc: #c0392b; --ok: #3d8b40; --br: #d35400; }
   * { box-sizing: border-box; }
   body { font-family: Arial, sans-serif; color: var(--ink); background: #f7f7f7; margin: 0; padding: 16px 14px 48px; line-height: 1.5; }
   main { max-width: 1180px; margin: 0 auto; }
@@ -18,7 +18,7 @@
   .layout { display: grid; grid-template-columns: 250px minmax(0, 480px) 1fr; gap: 20px; align-items: start; }
   @media (max-width: 1060px) { .layout { grid-template-columns: 220px minmax(0, 1fr); } .side { grid-column: 1 / -1; } }
   @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } .list { max-height: 260px; } }
-  .list { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px; max-height: 640px; overflow-y: auto; }
+  .list { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px; max-height: 680px; overflow-y: auto; }
   .list input { width: 100%; font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid #bbb; border-radius: 4px; margin-bottom: 8px; }
   .list h3 { font-size: 12.5px; color: var(--muted); margin: 10px 4px 4px; font-weight: bold; }
   .list button.op { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 4px; font: inherit; font-size: 14px; cursor: pointer; color: var(--ink); }
@@ -31,24 +31,35 @@
   button.b:disabled { opacity: .45; cursor: default; }
   button.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
   button.primary:hover:not(:disabled) { background: #a93226; }
+  select.b { font: inherit; font-size: 14px; padding: 5px 8px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
+  .banner { margin-top: 10px; padding: 10px 12px; border-radius: 6px; font-size: 14px; background: #fff; border: 1px solid var(--line); }
+  .banner.branch { border-color: var(--br); background: #fdf0e6; }
+  .banner.mate { border-color: var(--ok); background: #eaf4ea; }
   .panel { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; }
   .panel + .panel { margin-top: 14px; }
   .panel h2 { font-size: 19px; margin: 0 0 2px; }
   .panel h4 { font-size: 14px; margin: 12px 0 4px; }
   .meta { font-size: 13px; color: var(--muted); }
   .panel p { margin: 4px 0 0; font-size: 14px; }
+  .kind { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; margin-bottom: 4px; color: #fff; }
+  .k-teori { background: #555; } .k-lanjut { background: #2e6f9e; } .k-cabang { background: var(--br); } .k-mesin { background: #8e44ad; }
   .step .t { font-weight: bold; font-size: 16px; }
   .step .d { font-size: 14px; color: #444; }
   .eng { margin-top: 10px; font-size: 13.5px; border-left: 4px solid #ccc; background: #fafafa; padding: 6px 10px; border-radius: 0 4px 4px 0; }
   .eng.ok { border-color: var(--ok); }
   .eng.alt { border-color: #d4a017; }
-  .moves { font-family: Consolas, monospace; font-size: 14px; line-height: 1.9; }
-  .moves span.mv { padding: 1px 5px; border-radius: 3px; cursor: pointer; }
+  .moves { font-family: Consolas, monospace; font-size: 13.5px; line-height: 1.9; max-height: 300px; overflow-y: auto; }
+  .moves span.mv { padding: 1px 4px; border-radius: 3px; cursor: pointer; }
   .moves span.mv:hover { background: #f1f1f1; }
+  .moves span.mv.lanjut { color: #2e6f9e; }
+  .moves span.mv.cabang { color: var(--br); font-weight: bold; }
+  .moves span.mv.mesin { color: #8e44ad; }
   .moves span.mv.cur { background: var(--acc); color: #fff; }
   .moves .n { color: var(--muted); margin-left: 4px; }
+  .legend { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .legend b { font-weight: normal; }
   .quiz { font-size: 14px; margin-top: 8px; min-height: 22px; }
-  .quiz.good { color: var(--ok); } .quiz.bad { color: var(--acc); }
+  .quiz.good { color: var(--ok); } .quiz.bad { color: var(--br); }
   .foot { margin-top: 18px; font-size: 12.5px; color: var(--muted); }
   .thinking { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--acc); margin-right: 6px; animation: blink 1s infinite; }
   @keyframes blink { 50% { opacity: .2; } }
@@ -58,8 +69,8 @@
 <body>
 <main>
   <nav><a href="catur-game.html">Main catur</a><a class="on" href="simulasi-pembukaan.html">Simulasi pembukaan</a><a href="ebook-catur.html">Ebook</a></nav>
-  <h1>Simulasi Pembukaan</h1>
-  <p class="sub">29 pembukaan populer, dijalankan langkah demi langkah. Urutan langkah diambil dari dataset pembukaan resmi Lichess, dan tiap posisi dinilai Stockfish 19.</p>
+  <h1>Simulasi Pembukaan sampai Skakmat</h1>
+  <p class="sub">29 pembukaan populer. Langkah teori diambil dari dataset Lichess, lalu partai dilanjutkan mesin sampai skakmat. Klik bidak di papan untuk mencoba langkah lain: simulasi bercabang dan tetap dimainkan sampai skakmat.</p>
 
   <div class="layout">
     <div class="list" id="list"><input id="q" placeholder="Cari pembukaan…" aria-label="Cari pembukaan"></div>
@@ -72,13 +83,20 @@
         <button class="b" id="next" title="Maju">▶</button>
         <button class="b" id="last" title="Akhir">⏭</button>
         <button class="b primary" id="auto">Putar otomatis</button>
-        <button class="b" id="flip">Balik papan</button>
-        <button class="b" id="soundBtn">Suara: nyala</button>
+        <select class="b" id="speed" aria-label="Kecepatan">
+          <option value="1600">Pelan</option><option value="1000" selected>Sedang</option><option value="450">Cepat</option>
+        </select>
       </div>
       <div class="controls">
-        <label class="tg"><input type="checkbox" id="quiz"> Mode latihan: tebak langkah berikutnya</label>
+        <button class="b" id="flip">Balik papan</button>
+        <button class="b" id="soundBtn">Suara: nyala</button>
+        <button class="b" id="mainBtn" style="display:none">Kembali ke jalur utama</button>
+      </div>
+      <div class="controls">
+        <label class="tg"><input type="checkbox" id="quiz"> Mode latihan: tebak langkah teori</label>
       </div>
       <div class="quiz" id="quizMsg"></div>
+      <div class="banner" id="banner"></div>
     </div>
 
     <div class="side">
@@ -91,18 +109,29 @@
         <p id="fact"></p>
       </div>
       <div class="panel step">
+        <span class="kind" id="kind"></span>
         <div class="t" id="stepT"></div>
         <div class="d" id="stepD"></div>
         <div class="eng" id="eng"></div>
       </div>
       <div class="panel">
+        <div class="legend"><b>● teori</b><b style="color:#2e6f9e">● lanjutan simulasi</b><b style="color:#d35400">● langkahmu (cabang)</b><b style="color:#8e44ad">● lanjutan dari cabang</b></div>
         <div class="moves" id="moves"></div>
-        <div class="controls"><button class="b primary" id="playFrom">Lanjut main dari posisi ini</button></div>
+        <div class="controls"><button class="b primary" id="playFrom">Main sendiri dari posisi ini</button></div>
         <p class="meta" id="playNote" style="margin-top:6px"></p>
+      </div>
+      <div class="panel">
+        <details>
+          <summary style="cursor:pointer;font-weight:bold;font-size:14px">Bagaimana lanjutan sampai skakmat dibuat?</summary>
+          <p>Setelah langkah teori habis, sisi yang memakai pembukaan dimainkan <b>Stockfish 19 kekuatan penuh</b>, dan lawannya dimainkan <b>Stockfish dengan Skill Level 3</b> (sengaja dilemahkan). Tanpa itu, dua mesin kuat hampir selalu berakhir remis, sehingga tidak pernah sampai skakmat.</p>
+          <p>Jalur utama ke-29 pembukaan dihitung lebih dulu dan sudah diperiksa python-chess: semuanya berakhir skakmat oleh sisi pembukaan.</p>
+          <p>Kalau kamu membuat cabang, lanjutannya dihitung langsung di browser. Pemenangnya adalah sisi yang dinilai lebih baik oleh mesin setelah langkahmu (kalau seimbang, sisi pembukaan). Kalau sebuah percobaan berakhir remis, simulasi mengulang dari titik cabang dengan lawan yang makin lemah (Skill 3, lalu 1, lalu 0, terakhir langkah acak) sampai terjadi skakmat.</p>
+          <p><b>Lanjutan ini simulasi, bukan teori.</b> Gunanya untuk melihat cara mengubah keunggulan jadi skakmat, bukan untuk dihafal.</p>
+        </details>
       </div>
     </div>
   </div>
-  <p class="foot">Sumber urutan langkah: <a href="https://github.com/lichess-org/chess-openings">lichess-org/chess-openings</a> (CC0), semua baris diperiksa ulang dengan python-chess. Penilaian posisi: Stockfish 19 lite (GPLv3), kedalaman hingga 12. Aturan: chess.js (BSD-2). Gambar bidak: cburnett (CC BY-SA 3.0).</p>
+  <p class="foot">Sumber langkah teori: <a href="https://github.com/lichess-org/chess-openings">lichess-org/chess-openings</a> (CC0). Mesin: Stockfish 19 lite (GPLv3). Aturan: chess.js (BSD-2). Gambar bidak: cburnett (CC BY-SA 3.0).</p>
 </main>
 
 <script type="module">
@@ -111,7 +140,7 @@ import { OPENINGS } from './lib/openings.js';
 import { renderBoard, BOARD_CSS } from './lib/board.js';
 import { Engine, evalText } from './lib/engine.js';
 import { playForMove, play as playSound, soundOn, setSound } from './lib/sound.js';
-import { describe, sentence, pvToSan, uciToMove } from './lib/explain.js';
+import { describe, sentence, pvToSan, uciToMove, NAMA } from './lib/explain.js';
 
 document.getElementById('boardCss').textContent = BOARD_CSS;
 const $ = id => document.getElementById(id);
@@ -121,9 +150,15 @@ const GROUPS = [
   ['vs-e4', 'Untuk Hitam melawan 1.e4'],
   ['vs-d4', 'Untuk Hitam melawan 1.d4'],
 ];
+const KIND_LABEL = { teori: 'Teori (dataset Lichess)', lanjut: 'Lanjutan simulasi mesin', cabang: 'Langkahmu: cabang baru', mesin: 'Lanjutan mesin dari cabang' };
+const who = c => c === 'w' ? 'Putih' : 'Hitam';
 
-let op = null, ply = 0, flipped = false, timer = null, sel = null;
-let engine = null; const evals = {};
+let op = null;
+let line = [], kinds = [];     // jalur yang sedang tampil
+let ply = 0, flipped = false, timer = null, sel = null;
+let branchPly = null;          // indeks langkah cabang pertama, null = jalur utama
+let computing = false, calcGen = 0, calcNote = '';
+let engine = null, ready = false; const evals = {};
 
 /* ---------- daftar ---------- */
 function buildList(filter = '') {
@@ -143,122 +178,240 @@ function buildList(filter = '') {
 }
 $('q').oninput = e => buildList(e.target.value);
 
-/* ---------- posisi ---------- */
-function gameAt(n) { const g = new Chess(); for (let i = 0; i < n; i++) g.move(op.moves[i]); return g; }
+/* ---------- jalur ---------- */
+function setMainLine() {
+  line = [...op.moves, ...op.cont];
+  kinds = [...op.moves.map(() => 'teori'), ...op.cont.map(() => 'lanjut')];
+  branchPly = null; calcGen++; computing = false; calcNote = '';
+  $('mainBtn').style.display = 'none';
+}
+
+function gameAt(n) { const g = new Chess(); for (let i = 0; i < n; i++) g.move(line[i]); return g; }
 
 function select(id) {
   stopAuto();
   op = OPENINGS.find(o => o.id === id) || OPENINGS[0];
   history.replaceState(null, '', '#' + op.id);
+  setMainLine();
   ply = 0; sel = null;
   flipped = op.side === 'b';
   $('title').textContent = op.title;
-  $('meta').textContent = `ECO ${op.eco} · nama di dataset: ${op.name} · ${op.moves.length} langkah setengah · untuk ${op.side === 'w' ? 'Putih' : 'Hitam'}`;
+  $('meta').textContent = `ECO ${op.eco} · nama di dataset: ${op.name} · ${op.moves.length} langkah setengah teori, lalu ${op.cont.length} langkah setengah simulasi sampai skakmat`;
   $('idea').textContent = op.idea;
   $('fact').textContent = op.fact;
   buildList($('q').value);
-  $('quizMsg').textContent = ''; $('quizMsg').className = 'quiz';
+  if ($('quiz').checked) startQuiz(); else { $('quizMsg').textContent = ''; $('quizMsg').className = 'quiz'; }
   show();
 }
 
 function go(n, sound = true) {
-  n = Math.max(0, Math.min(op.moves.length, n));
+  n = Math.max(0, Math.min(line.length, n));
   if (n === ply) return;
   const forwardOne = n === ply + 1;
   ply = n; sel = null;
-  if (sound && forwardOne) { const g = gameAt(n - 1); const mv = g.move(op.moves[n - 1]); playForMove(mv, g); }
+  if (sound && forwardOne) { const g = gameAt(n - 1); const mv = g.move(line[n - 1]); playForMove(mv, g); }
   else if (sound) playSound('move');
   show();
 }
 
+/* ---------- cabang ---------- */
+async function branch(san, note) {
+  stopAuto();
+  line = line.slice(0, ply).concat(san);
+  kinds = kinds.slice(0, ply).concat('cabang');
+  branchPly = ply;
+  $('mainBtn').style.display = '';
+  go(ply + 1);
+  if (note) { $('quizMsg').textContent = note; $('quizMsg').className = 'quiz bad'; }
+  computing = true; calcNote = 'Menyiapkan lanjutan…';
+  startAuto();
+  await continueToMate();
+}
+
+async function continueToMate() {
+  const myGen = ++calcGen;
+  computing = true;
+  const base = line.length;              // panjang jalur sampai langkah cabang
+  const g0 = gameAt(base);
+  if (g0.isCheckmate()) { computing = false; show(); return; }
+  // tentukan pemenang: sisi yang lebih baik menurut mesin, kalau seimbang sisi pembukaan
+  calcNote = 'Menilai posisi setelah langkahmu…'; showBanner();
+  const r0 = await engine.search(g0.fen(), 'go depth 12 movetime 600', 20);
+  if (myGen !== calcGen) return;
+  let winner = op.side;
+  const stm = g0.turn(), other = stm === 'w' ? 'b' : 'w';
+  if (r0.mate !== null) winner = r0.mate > 0 ? stm : other;
+  else if (Math.abs(r0.cp) >= 50) winner = r0.cp > 0 ? stm : other;
+  const ladder = [3, 1, 0, null];
+  for (let a = 0; a < ladder.length; a++) {
+    const skill = ladder[a];
+    line = line.slice(0, base); kinds = kinds.slice(0, base);
+    const g = gameAt(base);
+    calcNote = `${who(winner)} diarahkan menang (nilai ${evalText(r0, stm)}). Menghitung lanjutan sampai skakmat` + (a ? ` · percobaan ${a + 1}, lawan ${skill === null ? 'langkah acak' : 'Skill ' + skill}` : '') + '…';
+    showBanner();
+    while (!g.isGameOver() && line.length - base < 400) {
+      let uci;
+      if (g.turn() === winner) uci = (await engine.search(g.fen(), 'go depth 12 movetime 300', 20)).best;
+      else if (skill === null) { const ms = g.moves({ verbose: true }); const m = ms[Math.floor(Math.random() * ms.length)]; uci = m.from + m.to + (m.promotion || ''); }
+      else uci = (await engine.search(g.fen(), 'go depth 4 movetime 80', skill)).best;
+      if (myGen !== calcGen) return;
+      const mv = g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+      line.push(mv.san); kinds.push('mesin');
+      if ((line.length - base) % 6 === 0) renderMoves();
+    }
+    if (g.isCheckmate() && g.turn() !== winner) {
+      computing = false; calcNote = '';
+      show(); return;
+    }
+    // remis atau terlalu panjang: ulangi dari titik cabang dengan lawan lebih lemah
+    if (ply > base) ply = base;
+    show();
+  }
+}
+
+$('mainBtn').onclick = () => { const p = branchPly; setMainLine(); ply = Math.min(p, line.length); $('quizMsg').textContent = ''; show(); };
+
+/* ---------- tampilan ---------- */
+function showBanner() {
+  const b = $('banner');
+  const end = gameAt(line.length);
+  if (computing) { b.className = 'banner branch'; b.innerHTML = `<span class="thinking"></span>${calcNote}`; return; }
+  if (end.isCheckmate()) {
+    const w = end.turn() === 'w' ? 'Hitam' : 'Putih';
+    const total = Math.ceil(line.length / 2);
+    b.className = 'banner mate';
+    b.innerHTML = (branchPly !== null ? `<b>Cabang</b> dari langkah ${Math.floor(branchPly / 2) + 1}. ` : '<b>Jalur utama.</b> ')
+      + `Berakhir <b>skakmat, ${w} menang</b> di langkah ke-${total} (${line[line.length - 1]}).`;
+    return;
+  }
+  b.className = 'banner'; b.textContent = '';
+}
+
+function renderMoves() {
+  const m = $('moves'); m.innerHTML = '';
+  const quiz = $('quiz').checked;
+  line.forEach((s, i) => {
+    if (i % 2 === 0) m.insertAdjacentHTML('beforeend', `<span class="n">${i / 2 + 1}.</span>`);
+    const sp = document.createElement('span'); sp.className = `mv ${kinds[i]}` + (i === ply - 1 ? ' cur' : '');
+    sp.textContent = quiz && i >= ply && kinds[i] === 'teori' ? '…' : s;
+    sp.onclick = () => { stopAuto(); go(i + 1); };
+    m.appendChild(sp); m.append(' ');
+  });
+  if (computing) m.insertAdjacentHTML('beforeend', ' <span class="thinking"></span>');
+  const cur = m.querySelector('.cur'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+}
+
 function show() {
   const g = gameAt(ply);
-  const prev = ply ? gameAt(ply - 1) : null;   // posisi sebelum langkah terakhir (tidak diubah)
-  const mv = prev ? new Chess(prev.fen()).move(op.moves[ply - 1]) : null;
+  const prev = ply ? gameAt(ply - 1) : null;
+  const mv = prev ? new Chess(prev.fen()).move(line[ply - 1]) : null;
   const quiz = $('quiz').checked;
   renderBoard($('board'), g, {
     flipped,
     last: mv ? { from: mv.from, to: mv.to } : null,
-    sel: quiz ? sel : null,
-    targets: quiz && sel ? g.moves({ square: sel, verbose: true }) : [],
-    onClick: quiz ? quizClick : null,
+    sel,
+    targets: sel ? g.moves({ square: sel, verbose: true }) : [],
+    onClick: quiz ? quizClick : boardClick,
   });
-  // daftar langkah
-  const m = $('moves'); m.innerHTML = '';
-  op.moves.forEach((s, i) => {
-    if (i % 2 === 0) m.insertAdjacentHTML('beforeend', `<span class="n">${i / 2 + 1}.</span>`);
-    const sp = document.createElement('span'); sp.className = 'mv' + (i === ply - 1 ? ' cur' : '');
-    sp.textContent = quiz && i >= ply ? '…' : s;
-    sp.onclick = () => { stopAuto(); go(i + 1); };
-    m.appendChild(sp); m.append(' ');
-  });
-  // kartu langkah
+  renderMoves();
+  const k = mv ? kinds[ply - 1] : null;
+  $('kind').style.display = k ? '' : 'none';
+  if (k) { $('kind').className = 'kind k-' + k; $('kind').textContent = KIND_LABEL[k]; }
   if (!mv) {
     $('stepT').textContent = 'Posisi awal';
-    $('stepD').textContent = `Tekan ▶ untuk mulai. ${op.title} terdiri dari ${op.moves.length} langkah setengah.`;
+    $('stepD').textContent = `Tekan ▶ atau Putar otomatis. Kamu juga bisa langsung menggerakkan bidak di papan untuk membuat cabang.`;
   } else {
     const no = Math.ceil(ply / 2) + (mv.color === 'w' ? '.' : '...');
     $('stepT').textContent = `${no}${mv.san}`;
     let d = sentence(describe(prev.fen(), mv)) + '.';
-    if (ply === op.moves.length) d += ` Ini posisi "${op.name}" di dataset.`;
+    if (k === 'teori' && ply === op.moves.length) d += ` Ini posisi "${op.name}" di dataset. Setelah ini lanjutan simulasi mesin.`;
     $('stepD').textContent = d;
   }
   $('prev').disabled = $('first').disabled = ply === 0;
-  $('next').disabled = $('last').disabled = ply === op.moves.length;
-  $('playNote').textContent = g.isGameOver() ? '' : `Membuka halaman game dari posisi ini; kamu main ${op.side === 'w' ? 'Putih' : 'Hitam'} melawan komputer.`;
-  engineInfo(g, prev, mv);
+  $('next').disabled = $('last').disabled = ply === line.length;
+  $('playNote').textContent = g.isGameOver() ? 'Permainan sudah selesai di posisi ini.' : `Membuka halaman game dari posisi ini; kamu main ${who(op.side)} melawan komputer.`;
+  $('playFrom').disabled = g.isGameOver();
+  showBanner();
+  engineInfo(g, prev, mv, k);
 }
 
-/* ---------- penilaian mesin ---------- */
-async function analyze(fen) {
-  if (evals[fen]) return evals[fen];
-  const r = await engine.search(fen, 'go depth 12 movetime 700', 20);
-  evals[fen] = r; return r;
-}
-
-async function engineInfo(g, prev, mv) {
+/* ---------- penilaian mesin (hanya posisi terakhir yang diminta) ---------- */
+let infoTimer = null;
+function engineInfo(g, prev, mv, k) {
   const box = $('eng');
+  clearTimeout(infoTimer);
+  if (g.isCheckmate()) { box.className = 'eng ok'; box.innerHTML = `<b>Skakmat.</b> ${g.turn() === 'w' ? 'Hitam' : 'Putih'} menang.`; return; }
+  if (g.isGameOver()) { box.className = 'eng'; box.textContent = 'Remis.'; return; }
   if (!engine) { box.className = 'eng'; box.textContent = 'Mesin belum siap.'; return; }
-  const fen = g.fen();
   box.className = 'eng'; box.innerHTML = '<span class="thinking"></span>Mesin menilai posisi…';
-  const r = g.isGameOver() ? null : await analyze(fen);
-  const rp = prev ? await analyze(prev.fen()) : null;
-  if (gameAt(ply).fen() !== fen) return; // pengguna sudah pindah posisi
-  let html = '';
-  if (r) html += `Nilai posisi sekarang: <b>${evalText(r, g.turn())}</b> (positif = Putih lebih baik). `;
-  if (mv && rp && rp.best) {
-    const uci = mv.from + mv.to + (mv.promotion || '');
-    if (rp.best === uci) { box.className = 'eng ok'; html += `Langkah ${mv.san} juga pilihan pertama mesin.`; }
-    else {
-      const bm = uciToMove(prev.fen(), rp.best);
-      box.className = 'eng alt';
-      html += `Pilihan pertama mesin di sini ${bm ? '<b>' + bm.san + '</b>' : rp.best} (nilai ${evalText(rp, prev.turn())}), bukan ${mv.san}. Langkah teori tidak selalu sama dengan pilihan mesin; sering ini soal gaya atau kejutan.`;
+  const fen = g.fen();
+  infoTimer = setTimeout(async () => {
+    const r = evals[fen] || (evals[fen] = await engine.search(fen, 'go depth 11 movetime 400', 20));
+    if (gameAt(ply).fen() !== fen) return;
+    let html = `Nilai posisi: <b>${evalText(r, g.turn())}</b> (positif = Putih lebih baik).`;
+    if (k === 'teori' && prev) {
+      const pf = prev.fen();
+      const rp = evals[pf] || (evals[pf] = await engine.search(pf, 'go depth 11 movetime 400', 20));
+      if (gameAt(ply).fen() !== fen) return;
+      const uci = mv.from + mv.to + (mv.promotion || '');
+      if (rp.best === uci) { box.className = 'eng ok'; html += ` ${mv.san} juga pilihan pertama mesin.`; }
+      else { const bm = uciToMove(pf, rp.best); box.className = 'eng alt'; html += ` Pilihan pertama mesin di posisi sebelumnya: <b>${bm ? bm.san : rp.best}</b>. Langkah teori tidak selalu sama dengan pilihan mesin.`; }
+    }
+    if (r.pv && r.pv.length) html += `<br>Lanjutan terbaik menurut mesin: <span style="font-family:Consolas,monospace">${pvToSan(fen, r.pv, 6)}</span>`;
+    box.innerHTML = html;
+  }, 250);
+}
+
+/* ---------- klik papan: jalan biasa atau bercabang ---------- */
+function tryMove(from, to) {
+  const g = gameAt(ply);
+  const cand = g.moves({ square: from, verbose: true }).filter(m => m.to === to);
+  if (!cand.length) return null;
+  return cand.find(m => m.promotion === 'q') || cand[0];
+}
+
+function boardClick(sq) {
+  if (!ready) { $('quizMsg').textContent = 'Tunggu sebentar, mesin masih dimuat.'; return; }
+  if (computing && ply >= line.length) return;
+  const g = gameAt(ply);
+  if (sel) {
+    const m = tryMove(sel, sq);
+    if (m) {
+      sel = null;
+      if (line[ply] === m.san) { stopAuto(); go(ply + 1); return; }
+      const expected = line[ply];
+      branch(m.san, expected ? `Keluar dari jalur (jalur ini memainkan ${expected}). Simulasi bercabang dan tetap dilanjutkan sampai skakmat.` : '');
+      return;
     }
   }
-  if (r && r.pv && r.pv.length && ply === op.moves.length) html += `<br>Lanjutan yang disarankan mesin: <span style="font-family:Consolas,monospace">${pvToSan(fen, r.pv, 6)}</span>`;
-  box.innerHTML = html || 'Posisi awal.';
+  const p = g.get(sq);
+  sel = p && p.color === g.turn() ? sq : null;
+  if (!sel && p) playSound('illegal');
+  show();
 }
 
 /* ---------- mode latihan ---------- */
+function startQuiz() {
+  stopAuto(); sel = null; ply = 0;
+  $('quizMsg').textContent = `Mainkan langkah ${who(op.side)} sesuai ${op.title}. Langkah lawan dijalankan otomatis. Langkah yang berbeda akan membuat cabang.`;
+  $('quizMsg').className = 'quiz';
+  if (op.side === 'b') setTimeout(() => go(1), 300);
+}
+
 function quizClick(sq) {
-  if (ply >= op.moves.length) return;
+  if (ply >= op.moves.length || branchPly !== null) return boardClick(sq);
   const g = gameAt(ply);
   if (sel) {
-    const cand = g.moves({ square: sel, verbose: true }).filter(m => m.to === sq);
-    if (cand.length) {
-      const target = new Chess(g.fen()).move(op.moves[ply]);
-      const ok = cand.some(m => m.from === target.from && m.to === target.to);
-      if (ok) {
-        $('quizMsg').textContent = `Benar: ${target.san}.`; $('quizMsg').className = 'quiz good';
+    const m = tryMove(sel, sq);
+    if (m) {
+      sel = null;
+      if (m.san === line[ply]) {
+        $('quizMsg').textContent = `Benar: ${m.san}.`; $('quizMsg').className = 'quiz good';
         go(ply + 1);
-        // langkah lawan dijalankan otomatis
-        if (ply < op.moves.length && (ply % 2 === 0 ? 'w' : 'b') !== op.side) setTimeout(() => go(ply + 1), 450);
+        if (ply === op.moves.length) { quizDone(); return; }
+        setTimeout(() => { go(ply + 1); if (ply === op.moves.length) quizDone(); }, 450);
       } else {
-        playSound('illegal');
-        const p = g.get(target.from);
-        $('quizMsg').textContent = `Belum tepat. Petunjuk: langkah teorinya memakai ${({ p: 'pion', n: 'kuda', b: 'gajah', r: 'benteng', q: 'menteri', k: 'raja' })[p.type]}.`;
-        $('quizMsg').className = 'quiz bad';
-        sel = null; show();
+        branch(m.san, `Teorinya ${line[ply]}, kamu main ${m.san}. Simulasi bercabang dari sini dan tetap dilanjutkan sampai skakmat.`);
       }
       return;
     }
@@ -267,30 +420,34 @@ function quizClick(sq) {
   sel = p && p.color === g.turn() ? sq : null;
   show();
 }
-$('quiz').onchange = () => {
-  stopAuto(); sel = null;
-  if ($('quiz').checked) {
-    ply = 0;
-    $('quizMsg').textContent = `Mainkan langkah ${op.side === 'w' ? 'Putih' : 'Hitam'} sesuai ${op.title}. Langkah lawan dijalankan otomatis.`;
-    $('quizMsg').className = 'quiz';
-    if (op.side === 'b') setTimeout(() => go(1), 300);
-  } else $('quizMsg').textContent = '';
-  show();
-};
+function quizDone() {
+  $('quizMsg').textContent = 'Langkah teori selesai. Lanjutan simulasi diputar otomatis sampai skakmat.';
+  $('quizMsg').className = 'quiz good';
+  setTimeout(startAuto, 600);
+}
+$('quiz').onchange = () => { if ($('quiz').checked) { setMainLine(); startQuiz(); } else { $('quizMsg').textContent = ''; } show(); };
 
 /* ---------- kontrol ---------- */
-function stopAuto() { if (timer) { clearInterval(timer); timer = null; $('auto').textContent = 'Putar otomatis'; } }
-$('auto').onclick = () => {
-  if (timer) return stopAuto();
-  if ($('quiz').checked) { $('quiz').checked = false; $('quizMsg').textContent = ''; }
-  if (ply === op.moves.length) ply = 0;
+function stopAuto() { if (timer) { clearTimeout(timer); timer = null; $('auto').textContent = 'Putar otomatis'; } }
+function tick() {
+  if (ply >= line.length) {
+    if (computing) { timer = setTimeout(tick, 300); return; }   // tunggu mesin
+    return stopAuto();
+  }
+  go(ply + 1);
+  timer = setTimeout(tick, +$('speed').value);
+}
+function startAuto() {
+  if (timer) return;
+  if (ply === line.length && !computing) ply = 0;
   $('auto').textContent = 'Jeda';
-  timer = setInterval(() => { if (ply >= op.moves.length) return stopAuto(); go(ply + 1); }, 1300);
-};
+  timer = setTimeout(tick, 200);
+}
+$('auto').onclick = () => { if (timer) stopAuto(); else startAuto(); };
 $('first').onclick = () => { stopAuto(); go(0); };
 $('prev').onclick = () => { stopAuto(); go(ply - 1); };
 $('next').onclick = () => { stopAuto(); go(ply + 1); };
-$('last').onclick = () => { stopAuto(); go(op.moves.length); };
+$('last').onclick = () => { stopAuto(); go(line.length); };
 $('flip').onclick = () => { flipped = !flipped; show(); };
 function syncSoundBtn() { $('soundBtn').textContent = 'Suara: ' + (soundOn() ? 'nyala' : 'mati'); }
 $('soundBtn').onclick = () => { setSound(!soundOn()); syncSoundBtn(); };
@@ -300,7 +457,7 @@ $('playFrom').onclick = () => {
   location.href = `catur-game.html?mode=cpu&color=${op.side}&fen=${encodeURIComponent(g.fen())}`;
 };
 document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (e.key === 'ArrowRight') { stopAuto(); go(ply + 1); }
   if (e.key === 'ArrowLeft') { stopAuto(); go(ply - 1); }
 });
@@ -309,6 +466,7 @@ select(location.hash.slice(1) || 'italian-game-giuoco-pianissimo');
 try {
   engine = new Engine('lib/stockfish-19-lite-single.js');
   await engine.init();
+  ready = true;
   show();
 } catch { $('eng').textContent = 'Mesin gagal dimuat. Buka halaman ini lewat server web.'; }
 </script>
